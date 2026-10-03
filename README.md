@@ -23,6 +23,7 @@ backends dynamically.
 ```sh
 meson setup builddir --prefix=/usr
 meson compile -C builddir
+meson test -C builddir --print-errorlogs
 meson install -C builddir
 ```
 

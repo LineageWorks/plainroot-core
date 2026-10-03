@@ -1,6 +1,6 @@
 project(
   'lattice-core',
-  'cpp',
+  ['c', 'cpp'],
   version: '0.1.0',
   meson_version: '>= 1.3.0',
   default_options: [
@@ -10,6 +10,7 @@ project(
   ],
 )
 
+threads_dep = dependency('threads')
 spdlog_headers = dependency(
   'spdlog',
   version: '>= 1.12.0',
@@ -47,3 +48,22 @@ pkg.generate(
   version: meson.project_version(),
   subdirs: '.',
 )
+
+log_api_test = executable(
+  'lattice-core-log-api-test',
+  'tests/log_api_test.c',
+  link_with: core_library,
+  include_directories: include_directories('include', 'tests'),
+  install: false,
+)
+test('C logging API', log_api_test)
+
+log_concurrency_test = executable(
+  'lattice-core-log-concurrency-test',
+  'tests/log_concurrency_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include', 'tests'),
+  dependencies: [threads_dep],
+  install: false,
+)
+test('concurrent logging', log_concurrency_test)
