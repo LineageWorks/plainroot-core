@@ -1,0 +1,6 @@
+LATTICE_CORE_0.1 {
+  global:
+    lattice_core_*;
+    lattice_log_*;
+  local: *;
+};
