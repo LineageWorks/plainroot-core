@@ -72,3 +72,7 @@ shutdown();
 The backend adapter is an internal implementation boundary. A later backend
 can replace spdlog without changing the public logging API. The initial API
 does not load adapters dynamically.
+
+## License
+
+Copyright © 2026 Alexei Nasra. This project is licensed under the GNU Lesser General Public License, version 3 or any later version. See [LICENSE](LICENSE) and [COPYING](COPYING).
