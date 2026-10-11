@@ -7,19 +7,19 @@
 #include <memory>
 #include <string>
 
-namespace lattice::core::logging::internal {
+namespace plainroot::core::logging::internal {
 
 namespace {
 
-spdlog::level::level_enum to_spdlog_level(lattice_log_level_v1 level) {
+spdlog::level::level_enum to_spdlog_level(plainroot_log_level_v1 level) {
   switch (level) {
-    case LATTICE_LOG_LEVEL_TRACE: return spdlog::level::trace;
-    case LATTICE_LOG_LEVEL_DEBUG: return spdlog::level::debug;
-    case LATTICE_LOG_LEVEL_INFO: return spdlog::level::info;
-    case LATTICE_LOG_LEVEL_WARN: return spdlog::level::warn;
-    case LATTICE_LOG_LEVEL_ERROR: return spdlog::level::err;
-    case LATTICE_LOG_LEVEL_CRITICAL: return spdlog::level::critical;
-    case LATTICE_LOG_LEVEL_OFF: return spdlog::level::off;
+    case PLAINROOT_LOG_LEVEL_TRACE: return spdlog::level::trace;
+    case PLAINROOT_LOG_LEVEL_DEBUG: return spdlog::level::debug;
+    case PLAINROOT_LOG_LEVEL_INFO: return spdlog::level::info;
+    case PLAINROOT_LOG_LEVEL_WARN: return spdlog::level::warn;
+    case PLAINROOT_LOG_LEVEL_ERROR: return spdlog::level::err;
+    case PLAINROOT_LOG_LEVEL_CRITICAL: return spdlog::level::critical;
+    case PLAINROOT_LOG_LEVEL_OFF: return spdlog::level::off;
   }
   return spdlog::level::off;
 }
@@ -64,7 +64,7 @@ void append_message(std::string* output, const char* value) {
 class SpdlogBackend final : public Backend {
  public:
   SpdlogBackend(const std::string& application_name,
-                lattice_log_level_v1 minimum_level)
+                plainroot_log_level_v1 minimum_level)
       : logger_(std::make_shared<spdlog::logger>(
             application_name,
             std::make_shared<spdlog::sinks::stderr_sink_mt>())) {
@@ -73,8 +73,8 @@ class SpdlogBackend final : public Backend {
     logger_->flush_on(spdlog::level::err);
   }
 
-  bool write(lattice_log_level_v1 level, const char* component,
-             const char* message, const lattice_log_field_v1* fields,
+  bool write(plainroot_log_level_v1 level, const char* component,
+             const char* message, const plainroot_log_field_v1* fields,
              size_t field_count) noexcept override {
     try {
       std::string line;
@@ -89,22 +89,22 @@ class SpdlogBackend final : public Backend {
         line.append(field.key);
         line.push_back('=');
         switch (field.type) {
-          case LATTICE_LOG_VALUE_STRING:
+          case PLAINROOT_LOG_VALUE_STRING:
             append_quoted(&line, field.value.string_value);
             break;
-          case LATTICE_LOG_VALUE_INT64:
+          case PLAINROOT_LOG_VALUE_INT64:
             fmt::format_to(std::back_inserter(line), "{}",
                            field.value.int64_value);
             break;
-          case LATTICE_LOG_VALUE_UINT64:
+          case PLAINROOT_LOG_VALUE_UINT64:
             fmt::format_to(std::back_inserter(line), "{}",
                            field.value.uint64_value);
             break;
-          case LATTICE_LOG_VALUE_DOUBLE:
+          case PLAINROOT_LOG_VALUE_DOUBLE:
             fmt::format_to(std::back_inserter(line), "{}",
                            field.value.double_value);
             break;
-          case LATTICE_LOG_VALUE_BOOL:
+          case PLAINROOT_LOG_VALUE_BOOL:
             line.append(field.value.bool_value ? "true" : "false");
             break;
           default: return false;
@@ -133,12 +133,12 @@ class SpdlogBackend final : public Backend {
 }  // namespace
 
 std::shared_ptr<Backend> create_spdlog_backend(
-    const std::string& application_name, lattice_log_level_v1 minimum_level) {
+    const std::string& application_name, plainroot_log_level_v1 minimum_level) {
   return std::make_shared<SpdlogBackend>(application_name, minimum_level);
 }
 
-bool is_valid_level(lattice_log_level_v1 level) {
-  return level >= LATTICE_LOG_LEVEL_TRACE && level <= LATTICE_LOG_LEVEL_OFF;
+bool is_valid_level(plainroot_log_level_v1 level) {
+  return level >= PLAINROOT_LOG_LEVEL_TRACE && level <= PLAINROOT_LOG_LEVEL_OFF;
 }
 
 bool is_valid_identifier(const char* value, size_t maximum_length) {
@@ -156,4 +156,4 @@ bool is_valid_identifier(const char* value, size_t maximum_length) {
   return true;
 }
 
-}  // namespace lattice::core::logging::internal
+}  // namespace plainroot::core::logging::internal

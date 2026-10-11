@@ -1,6 +1,6 @@
-# lattice-core
+# plainroot-core
 
-`lattice-core` provides shared process utilities. Its initial 0.1 API is a
+`plainroot-core` provides shared process utilities. Its initial 0.1 API is a
 versioned C logging interface with a thin C++ wrapper. The first private
 backend adapter uses spdlog and writes synchronously to stderr; public headers
 do not expose spdlog types.
@@ -27,44 +27,44 @@ meson test -C builddir --print-errorlogs
 meson install -C builddir
 ```
 
-Consumers use the `lattice-core` Meson/pkg-config dependency and include
-`<lattice/core/log.h>` from C or `<lattice/core/log.hpp>` from C++.
+Consumers use the `plainroot-core` Meson/pkg-config dependency and include
+`<plainroot/core/log.h>` from C or `<plainroot/core/log.hpp>` from C++.
 
 ### C example
 
 ```c
-#include <lattice/core/log.h>
+#include <plainroot/core/log.h>
 
-lattice_log_config_v1 config = {0};
+plainroot_log_config_v1 config = {0};
 config.struct_size = sizeof(config);
-config.minimum_level = LATTICE_LOG_LEVEL_INFO;
-config.application_name = "lattice-panel";
-if (lattice_log_configure_v1(&config, NULL, 0) != LATTICE_LOG_RESULT_OK) {
+config.minimum_level = PLAINROOT_LOG_LEVEL_INFO;
+config.application_name = "plainroot-panel";
+if (plainroot_log_configure_v1(&config, NULL, 0) != PLAINROOT_LOG_RESULT_OK) {
   /* Handle logger setup failure. */
 }
 
-lattice_log_field_v1 field = {0};
+plainroot_log_field_v1 field = {0};
 field.struct_size = sizeof(field);
 field.key = "output_id";
-field.type = LATTICE_LOG_VALUE_UINT64;
+field.type = PLAINROOT_LOG_VALUE_UINT64;
 field.value.uint64_value = 7;
-lattice_log_write_v1(LATTICE_LOG_LEVEL_INFO, "panel", "output connected",
+plainroot_log_write_v1(PLAINROOT_LOG_LEVEL_INFO, "panel", "output connected",
                      &field, 1);
-lattice_log_shutdown_v1();
+plainroot_log_shutdown_v1();
 ```
 
 ### C++ example
 
 ```cpp
-#include <lattice/core/log.hpp>
+#include <plainroot/core/log.hpp>
 
-using namespace lattice::core::logging;
+using namespace plainroot::core::logging;
 std::string error;
-if (configure({"lattice-panel", LATTICE_LOG_LEVEL_INFO}, &error) !=
-    LATTICE_LOG_RESULT_OK) {
+if (configure({"plainroot-panel", PLAINROOT_LOG_LEVEL_INFO}, &error) !=
+    PLAINROOT_LOG_RESULT_OK) {
   // Handle logger setup failure.
 }
-write(LATTICE_LOG_LEVEL_INFO, "window", "created application window");
+write(PLAINROOT_LOG_LEVEL_INFO, "window", "created application window");
 flush();
 shutdown();
 ```

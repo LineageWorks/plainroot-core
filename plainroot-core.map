@@ -1,0 +1,6 @@
+PLAINROOT_CORE_0.1 {
+  global:
+    plainroot_core_*;
+    plainroot_log_*;
+  local: *;
+};

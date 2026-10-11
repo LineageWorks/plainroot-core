@@ -1,4 +1,4 @@
-#include <lattice/core/log.hpp>
+#include <plainroot/core/log.hpp>
 
 #include "stderr_capture.h"
 
@@ -15,12 +15,12 @@ namespace {
 constexpr int kThreadCount = 4;
 constexpr int kMessagesPerThread = 50;
 
-void writer(int index, std::array<lattice_log_result_v1, kMessagesPerThread>* results) {
+void writer(int index, std::array<plainroot_log_result_v1, kMessagesPerThread>* results) {
   for (int message = 0; message < kMessagesPerThread; ++message) {
     const std::string text = "worker-" + std::to_string(index) + "-message-" +
                              std::to_string(message);
-    (*results)[message] = lattice::core::logging::write(
-        LATTICE_LOG_LEVEL_INFO, "concurrency", text);
+    (*results)[message] = plainroot::core::logging::write(
+        PLAINROOT_LOG_LEVEL_INFO, "concurrency", text);
   }
 }
 
@@ -32,9 +32,9 @@ int fail(const char* message) {
 }  // namespace
 
 int main() {
-  using namespace lattice::core::logging;
-  if (configure({"lattice-core-concurrency", LATTICE_LOG_LEVEL_INFO}) !=
-      LATTICE_LOG_RESULT_OK)
+  using namespace plainroot::core::logging;
+  if (configure({"plainroot-core-concurrency", PLAINROOT_LOG_LEVEL_INFO}) !=
+      PLAINROOT_LOG_RESULT_OK)
     return fail("could not configure logger");
 
   stderr_capture capture{};
@@ -43,7 +43,7 @@ int main() {
     return fail("could not capture stderr");
   }
 
-  std::array<std::array<lattice_log_result_v1, kMessagesPerThread>,
+  std::array<std::array<plainroot_log_result_v1, kMessagesPerThread>,
              kThreadCount>
       results{};
   std::vector<std::thread> workers;
@@ -80,11 +80,11 @@ int main() {
 
   for (const auto& thread_results : results) {
     for (const auto result : thread_results) {
-      if (result != LATTICE_LOG_RESULT_OK)
+      if (result != PLAINROOT_LOG_RESULT_OK)
         return fail("a concurrent write failed");
     }
   }
-  if (flush_result != LATTICE_LOG_RESULT_OK)
+  if (flush_result != PLAINROOT_LOG_RESULT_OK)
     return fail("flush failed after concurrent writes");
   if (!all_records_once || line_count != kThreadCount * kMessagesPerThread)
     return fail("concurrent records were lost or interleaved");
