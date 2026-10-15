@@ -1,20 +1,10 @@
 #ifndef PLAINROOT_CORE_LOG_H
 #define PLAINROOT_CORE_LOG_H
 
+#include <plainroot/core/export.h>
+
 #include <stddef.h>
 #include <stdint.h>
-
-#if defined _WIN32 || defined __CYGWIN__
-#  ifdef PLAINROOT_CORE_BUILD
-#    define PLAINROOT_CORE_API __declspec(dllexport)
-#  else
-#    define PLAINROOT_CORE_API __declspec(dllimport)
-#  endif
-#elif defined __GNUC__
-#  define PLAINROOT_CORE_API __attribute__((visibility("default")))
-#else
-#  define PLAINROOT_CORE_API
-#endif
 
 #ifdef __cplusplus
 extern "C" {

@@ -1,6 +1,13 @@
 PLAINROOT_CORE_0.1 {
   global:
-    plainroot_core_*;
+    plainroot_core_abi_version;
     plainroot_log_*;
   local: *;
 };
+
+PLAINROOT_CORE_0.2 {
+  global:
+    plainroot_core_datetime_*;
+    plainroot_core_monotonic_*;
+    plainroot_core_time_zone_*;
+} PLAINROOT_CORE_0.1;

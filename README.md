@@ -1,9 +1,10 @@
 # plainroot-core
 
-`plainroot-core` provides shared process utilities. Its initial 0.1 API is a
-versioned C logging interface with a thin C++ wrapper. The first private
-backend adapter uses spdlog and writes synchronously to stderr; public headers
-do not expose spdlog types.
+`plainroot-core` provides shared process utilities. Its versioned C APIs have
+thin C++ wrappers. The logging backend adapter uses spdlog and writes
+synchronously to stderr; public headers do not expose spdlog types. The
+date/time API provides wall-clock instants, a monotonic clock, civil date/time
+values, and timezone conversion without locale-specific formatting.
 
 Applications configure logging once during startup with their application
 name and minimum severity. Libraries use the process logger with a stable
@@ -27,8 +28,36 @@ meson test -C builddir --print-errorlogs
 meson install -C builddir
 ```
 
-Consumers use the `plainroot-core` Meson/pkg-config dependency and include
-`<plainroot/core/log.h>` from C or `<plainroot/core/log.hpp>` from C++.
+Consumers use the `plainroot-core` Meson/pkg-config dependency. Include
+`<plainroot/core/log.h>` and `<plainroot/core/datetime.h>` from C, or
+`<plainroot/core/log.hpp>` and `<plainroot/core/datetime.hpp>` from C++.
+
+### C++ date/time example
+
+```cpp
+#include <plainroot/core/datetime.hpp>
+
+plainroot::core::datetime::Instant instant;
+if (plainroot::core::datetime::now(instant) ==
+    PLAINROOT_CORE_DATETIME_OK) {
+  plainroot::core::datetime::TimeZone local_zone;
+  if (plainroot::core::datetime::TimeZone::local(local_zone) ==
+      PLAINROOT_CORE_DATETIME_OK) {
+    plainroot::core::datetime::ZonedDateTime local;
+    if (local_zone.to_local(instant, local) == PLAINROOT_CORE_DATETIME_OK) {
+      // Use local.local.date and local.local.time as calendar fields.
+    }
+  }
+}
+```
+
+The instant is POSIX time since the Unix epoch and excludes leap seconds.
+Timezone conversion uses the system timezone database. A timezone handle keeps
+the selected zone for its lifetime; request a new local-zone handle after a
+system timezone change. Gaps caused by forward clock changes are reported as
+nonexistent local times, while repeated times can be rejected or resolved to
+the earlier or later instant. Locale-aware display formatting belongs in the
+internationalization layer.
 
 ### C example
 
