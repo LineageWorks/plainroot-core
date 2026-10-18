@@ -17,6 +17,10 @@ extern "C" {
 #define PLAINROOT_CORE_FS_ASYNC_DEFAULT_MAX_PENDING_REQUESTS 64u
 #define PLAINROOT_CORE_FS_ASYNC_DEFAULT_MAX_DIRECTORY_ENTRIES 4096u
 #define PLAINROOT_CORE_FS_ASYNC_MAX_PATH_BYTES 4096u
+#define PLAINROOT_CORE_FS_WATCH_DEFAULT_MAX_EVENTS 256u
+#define PLAINROOT_CORE_FS_WATCH_MAX_EVENTS 4096u
+#define PLAINROOT_CORE_FS_WATCH_MAX_ACTIVE 64u
+#define PLAINROOT_CORE_FS_WATCH_MAX_PATH_BYTES 4096u
 
 typedef enum plainroot_core_fs_result_v1 {
   PLAINROOT_CORE_FS_OK = 0,
@@ -117,6 +121,7 @@ typedef struct plainroot_core_fs_listing plainroot_core_fs_listing;
 typedef struct plainroot_core_fs_async_executor
     plainroot_core_fs_async_executor;
 typedef struct plainroot_core_fs_async_request plainroot_core_fs_async_request;
+typedef struct plainroot_core_fs_watcher plainroot_core_fs_watcher;
 
 typedef enum plainroot_core_fs_async_request_state_v1 {
   PLAINROOT_CORE_FS_ASYNC_QUEUED = 0,
@@ -146,6 +151,56 @@ typedef void (*plainroot_core_fs_async_completion_fn_v1)(
     plainroot_core_fs_result_v1 result, int32_t native_code, void *user_data);
 
 typedef void (*plainroot_core_fs_async_wakeup_fn_v1)(void *user_data);
+
+typedef enum plainroot_core_fs_watch_event_kind_v1 {
+  PLAINROOT_CORE_FS_WATCH_CREATED = 1,
+  PLAINROOT_CORE_FS_WATCH_REMOVED = 2,
+  PLAINROOT_CORE_FS_WATCH_MODIFIED = 3,
+  PLAINROOT_CORE_FS_WATCH_ATTRIBUTES_CHANGED = 4,
+  PLAINROOT_CORE_FS_WATCH_RENAMED = 5,
+  PLAINROOT_CORE_FS_WATCH_ROOT_UNAVAILABLE = 6,
+  PLAINROOT_CORE_FS_WATCH_RESCAN_REQUIRED = 7,
+} plainroot_core_fs_watch_event_kind_v1;
+
+typedef struct plainroot_core_fs_watch_event_v1 {
+  uint32_t struct_size;
+  plainroot_core_fs_watch_event_kind_v1 kind;
+  /* Borrowed native filename bytes, valid only during the callback. Empty for
+   * root-unavailable and rescan-required events. Rename notices identify one
+   * side only; callers should rescan when they need a complete rename pair. */
+  const char *name;
+  size_t name_size;
+} plainroot_core_fs_watch_event_v1;
+
+typedef void (*plainroot_core_fs_watch_callback_v1)(
+    const plainroot_core_fs_watch_event_v1 *event, void *user_data);
+
+/* A watcher observes one directory or one file path. File watches monitor the
+ * parent/name relationship, so atomic replacement remains visible. Directory
+ * watches are nonrecursive. Both report best-effort change hints. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_watcher_watch_directory_v1(
+    const plainroot_core_fs_path_v1 *path,
+    plainroot_core_fs_watcher **output,
+    plainroot_core_fs_error_v1 *error);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_watcher_watch_file_v1(
+    const plainroot_core_fs_path_v1 *path,
+    plainroot_core_fs_watcher **output,
+    plainroot_core_fs_error_v1 *error);
+/* The borrowed Linux notification fd is pollable. Do not read from or close it;
+ * consume events through dispatch. */
+PLAINROOT_CORE_API int plainroot_core_fs_watcher_notification_fd_v1(
+    const plainroot_core_fs_watcher *watcher);
+/* maximum_events==0 uses the library default. Event names are borrowed for the
+ * callback. Dispatch and release belong to the creating thread. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_watcher_dispatch_v1(
+    plainroot_core_fs_watcher *watcher, size_t maximum_events,
+    plainroot_core_fs_watch_callback_v1 callback, void *user_data,
+    size_t *dispatched, plainroot_core_fs_error_v1 *error);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_watcher_release_v1(plainroot_core_fs_watcher *watcher);
 
 /* The request is borrowed for the duration of the callback. Retain it to keep
  * its result beyond the callback. The callback always runs from dispatch on

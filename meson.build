@@ -1,7 +1,7 @@
 project(
   'plainroot-core',
   ['c', 'cpp'],
-  version: '0.4.0',
+  version: '0.5.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -30,6 +30,7 @@ core_library = library(
   'src/filesystem_async.cpp',
   'src/filesystem_async_requests.cpp',
   'src/filesystem_async_workers.cpp',
+  'src/filesystem_watch.cpp',
   dependencies: [spdlog_headers, threads_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_CORE_BUILD', '-fvisibility-inlines-hidden'],
@@ -47,6 +48,7 @@ install_headers(
   'include/plainroot/core/filesystem.h',
   'include/plainroot/core/filesystem.hpp',
   'include/plainroot/core/filesystem_async.hpp',
+  'include/plainroot/core/filesystem_watch.hpp',
   'include/plainroot/core/datetime.h',
   'include/plainroot/core/datetime.hpp',
   'include/plainroot/core/log.h',
@@ -91,3 +93,12 @@ filesystem_async_test = executable(
   install: false,
 )
 test('async filesystem API', filesystem_async_test)
+
+filesystem_watch_test = executable(
+  'plainroot-core-filesystem-watch-test',
+  'tests/filesystem_watch_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  install: false,
+)
+test('filesystem watcher API', filesystem_watch_test)

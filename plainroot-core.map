@@ -21,3 +21,8 @@ PLAINROOT_CORE_0.4 {
   global:
     plainroot_core_fs_async_*;
 } PLAINROOT_CORE_0.3;
+
+PLAINROOT_CORE_0.5 {
+  global:
+    plainroot_core_fs_watcher_*;
+} PLAINROOT_CORE_0.4;

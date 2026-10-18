@@ -32,7 +32,8 @@ Consumers use the `plainroot-core` Meson/pkg-config dependency. Include
 `<plainroot/core/log.h>`, `<plainroot/core/datetime.h>`, and
 `<plainroot/core/filesystem.h>` from C, or their `.hpp` counterparts from C++.
 The C++ asynchronous filesystem wrapper is
-`<plainroot/core/filesystem_async.hpp>`.
+`<plainroot/core/filesystem_async.hpp>`, and the watcher wrapper is
+`<plainroot/core/filesystem_watch.hpp>`.
 
 ## Filesystem API
 
@@ -78,8 +79,8 @@ result = plainroot::core::filesystem::write_utf8(
 
 Directory listing is one level deep, excludes `.` and `..`, and sorts names by
 their native bytes. Entry type is a hint and may be unknown on filesystems that
-do not report it. Recursive traversal, extension filtering, pagination, file
-watchers, and recursive traversal remain application policy or later phases.
+do not report it. Recursive traversal, extension filtering, and pagination
+remain application policy or later phases.
 
 ### Asynchronous operations
 
@@ -122,9 +123,29 @@ The C++ `AsyncExecutor` is thread-affine as well; its `close()` method drains
 accepted callbacks before release, and its destructor calls `close()`. Call
 `AsyncRequest::retain()` in a callback to keep a request handle afterward.
 
-File watchers remain a later phase. They will deliver coalescible change
-hints, including an explicit rescan-required event after backend overflow,
-rather than promising a complete event history.
+### File and directory watchers
+
+`plainroot-core` 0.5.0 adds Linux file and nonrecursive directory watchers.
+Each watcher observes one directory or one file path. A file watch monitors
+its parent directory and filters by the requested basename, so it continues to
+observe atomic-save replacement and can also watch a file that does not exist
+yet when its parent exists. Directory watches report immediate children only.
+
+The borrowed notification fd is pollable; callers consume events through
+`Watcher::dispatch` on the creating thread. The API reports created, removed,
+modified, attribute-changed, renamed, root-unavailable, and rescan-required
+hints. Event names are native path bytes and are borrowed only during the
+callback. Rename notices report one side at a time; consumers that need the
+current state should rescan. Kernel queue overflow produces a rescan-required
+event. A removed, moved, or unmounted watch root produces one terminal
+root-unavailable event; create a new watcher to observe a replacement root.
+
+Events may be coalesced by the kernel and are not a complete history. Network
+and other remote filesystems may not report external changes. The library caps
+itself at 64 live watcher handles per process, while Linux kernel resource
+limits may impose a lower cap. The implementation uses inotify privately and
+does not expose its types or constants.
+
 The cross-project delivery plan is tracked in
 [`plainroot-filesystem-roadmap.md`](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-filesystem-roadmap.md).
 
