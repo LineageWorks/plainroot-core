@@ -78,6 +78,7 @@ class Buffer {
   }
 
   plainroot_core_fs_buffer* handle_ = nullptr;
+  friend class AsyncRequest;
   friend Result read_bytes(std::string_view, Buffer&, ReadOptions,
                            int32_t*);
   friend Result read_utf8(std::string_view, Buffer&, ReadOptions, int32_t*);
@@ -123,6 +124,7 @@ class DirectoryListing {
   }
 
   plainroot_core_fs_listing* handle_ = nullptr;
+  friend class AsyncRequest;
   friend Result list_directory(std::string_view, DirectoryListing&,
                                int32_t*);
 };

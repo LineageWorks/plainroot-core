@@ -1,7 +1,7 @@
 project(
   'plainroot-core',
   ['c', 'cpp'],
-  version: '0.3.0',
+  version: '0.4.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -27,7 +27,10 @@ core_library = library(
   'src/datetime.cpp',
   'src/filesystem_io.cpp',
   'src/filesystem_directory.cpp',
-  dependencies: [spdlog_headers],
+  'src/filesystem_async.cpp',
+  'src/filesystem_async_requests.cpp',
+  'src/filesystem_async_workers.cpp',
+  dependencies: [spdlog_headers, threads_dep],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_CORE_BUILD', '-fvisibility-inlines-hidden'],
   version: meson.project_version(),
@@ -43,6 +46,7 @@ install_headers(
   'include/plainroot/core/export.h',
   'include/plainroot/core/filesystem.h',
   'include/plainroot/core/filesystem.hpp',
+  'include/plainroot/core/filesystem_async.hpp',
   'include/plainroot/core/datetime.h',
   'include/plainroot/core/datetime.hpp',
   'include/plainroot/core/log.h',
@@ -77,3 +81,13 @@ log_concurrency_test = executable(
   install: false,
 )
 test('concurrent logging', log_concurrency_test)
+
+filesystem_async_test = executable(
+  'plainroot-core-filesystem-async-test',
+  'tests/filesystem_async_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  dependencies: [threads_dep],
+  install: false,
+)
+test('async filesystem API', filesystem_async_test)

@@ -11,6 +11,12 @@ extern "C" {
 #endif
 
 #define PLAINROOT_CORE_FS_DEFAULT_MAX_READ_BYTES (64u * 1024u * 1024u)
+#define PLAINROOT_CORE_FS_ASYNC_DEFAULT_MAX_PENDING_BYTES (256u * 1024u * 1024u)
+#define PLAINROOT_CORE_FS_ASYNC_DEFAULT_MAX_REQUEST_BYTES (64u * 1024u * 1024u)
+#define PLAINROOT_CORE_FS_ASYNC_DEFAULT_MAX_QUEUED_REQUESTS 32u
+#define PLAINROOT_CORE_FS_ASYNC_DEFAULT_MAX_PENDING_REQUESTS 64u
+#define PLAINROOT_CORE_FS_ASYNC_DEFAULT_MAX_DIRECTORY_ENTRIES 4096u
+#define PLAINROOT_CORE_FS_ASYNC_MAX_PATH_BYTES 4096u
 
 typedef enum plainroot_core_fs_result_v1 {
   PLAINROOT_CORE_FS_OK = 0,
@@ -31,6 +37,13 @@ typedef enum plainroot_core_fs_result_v1 {
    * confirmed. Callers must not report that the previous file is intact. */
   PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE = 14,
   PLAINROOT_CORE_FS_NOT_SUPPORTED = 15,
+  PLAINROOT_CORE_FS_BUSY = 16,
+  PLAINROOT_CORE_FS_CANCELLED = 17,
+  PLAINROOT_CORE_FS_SHUTTING_DOWN = 18,
+  PLAINROOT_CORE_FS_WRONG_THREAD = 19,
+  PLAINROOT_CORE_FS_NOT_READY = 20,
+  PLAINROOT_CORE_FS_TOO_LATE = 21,
+  PLAINROOT_CORE_FS_ALREADY_CONSUMED = 22,
 } plainroot_core_fs_result_v1;
 
 typedef enum plainroot_core_fs_entry_kind_v1 {
@@ -101,6 +114,135 @@ typedef struct plainroot_core_fs_entry_v1 {
 
 typedef struct plainroot_core_fs_buffer plainroot_core_fs_buffer;
 typedef struct plainroot_core_fs_listing plainroot_core_fs_listing;
+typedef struct plainroot_core_fs_async_executor
+    plainroot_core_fs_async_executor;
+typedef struct plainroot_core_fs_async_request plainroot_core_fs_async_request;
+
+typedef enum plainroot_core_fs_async_request_state_v1 {
+  PLAINROOT_CORE_FS_ASYNC_QUEUED = 0,
+  PLAINROOT_CORE_FS_ASYNC_RUNNING = 1,
+  PLAINROOT_CORE_FS_ASYNC_COMMITTING = 2,
+  PLAINROOT_CORE_FS_ASYNC_COMPLETED = 3,
+} plainroot_core_fs_async_request_state_v1;
+
+typedef struct plainroot_core_fs_async_executor_options_v1 {
+  uint32_t struct_size;
+  /* Zero selects the library default (2 workers). */
+  uint32_t worker_count;
+  /* Bounds jobs waiting for a worker; zero selects the library default. */
+  uint32_t maximum_queued_requests;
+  /* Bounds accepted jobs until completion dispatch; zero selects the default. */
+  uint32_t maximum_pending_requests;
+  /* Zero selects the library default. Directory entries have a separate cap. */
+  uint64_t maximum_pending_bytes;
+  /* Maximum read limit or copied write payload for one request. */
+  uint64_t maximum_request_bytes;
+  /* Async directory listing limit; zero selects the library default. */
+  uint32_t maximum_directory_entries;
+} plainroot_core_fs_async_executor_options_v1;
+
+typedef void (*plainroot_core_fs_async_completion_fn_v1)(
+    plainroot_core_fs_async_request *request,
+    plainroot_core_fs_result_v1 result, int32_t native_code, void *user_data);
+
+typedef void (*plainroot_core_fs_async_wakeup_fn_v1)(void *user_data);
+
+/* The request is borrowed for the duration of the callback. Retain it to keep
+ * its result beyond the callback. The callback always runs from dispatch on
+ * the thread that created the executor. */
+PLAINROOT_CORE_API void plainroot_core_fs_async_request_retain_v1(
+    plainroot_core_fs_async_request *request);
+PLAINROOT_CORE_API void plainroot_core_fs_async_request_release_v1(
+    plainroot_core_fs_async_request *request);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_request_get_status_v1(
+    const plainroot_core_fs_async_request *request,
+    plainroot_core_fs_async_request_state_v1 *state,
+    plainroot_core_fs_result_v1 *result, int32_t *native_code);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_request_cancel_v1(
+    plainroot_core_fs_async_request *request);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_request_take_buffer_v1(
+    plainroot_core_fs_async_request *request,
+    plainroot_core_fs_buffer **output);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_request_get_metadata_v1(
+    const plainroot_core_fs_async_request *request,
+    plainroot_core_fs_metadata_v1 *output);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_request_take_listing_v1(
+    plainroot_core_fs_async_request *request,
+    plainroot_core_fs_listing **output);
+
+/* A wakeup callback is a thread-safe notification only; it may run on a worker
+ * or caller thread and must not touch UI state or call blocking executor
+ * methods. The pollable fd is borrowed until executor release; callers must
+ * not read from it or close it. A completion is delivered only by explicitly
+ * calling dispatch on the creating thread. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_executor_create_v1(
+    const plainroot_core_fs_async_executor_options_v1 *options,
+    plainroot_core_fs_async_wakeup_fn_v1 wakeup, void *wakeup_user_data,
+    plainroot_core_fs_async_executor **output, int32_t *native_error);
+PLAINROOT_CORE_API int plainroot_core_fs_async_executor_notification_fd_v1(
+    const plainroot_core_fs_async_executor *executor);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_executor_dispatch_v1(
+    plainroot_core_fs_async_executor *executor, size_t maximum_completions,
+    size_t *dispatched);
+/* Dispatch, shutdown, and release must run on the creating thread. Shutdown
+ * cancels queued work, requests cancellation of running work, waits for workers,
+ * and leaves terminal callbacks queued for owner-thread dispatch. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_executor_shutdown_v1(
+    plainroot_core_fs_async_executor *executor);
+/* Release requires shutdown and all completion dispatch to finish. Retained
+ * request handles may outlive the executor and keep their result data. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_executor_release_v1(
+    plainroot_core_fs_async_executor *executor);
+
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_read_bytes_v1(
+    plainroot_core_fs_async_executor *executor,
+    const plainroot_core_fs_path_v1 *path,
+    const plainroot_core_fs_read_options_v1 *options,
+    plainroot_core_fs_async_completion_fn_v1 completion, void *user_data,
+    plainroot_core_fs_async_request **output);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_read_utf8_v1(
+    plainroot_core_fs_async_executor *executor,
+    const plainroot_core_fs_path_v1 *path,
+    const plainroot_core_fs_read_options_v1 *options,
+    plainroot_core_fs_async_completion_fn_v1 completion, void *user_data,
+    plainroot_core_fs_async_request **output);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_write_bytes_v1(
+    plainroot_core_fs_async_executor *executor,
+    const plainroot_core_fs_path_v1 *path, const void *data, size_t size,
+    const plainroot_core_fs_write_options_v1 *options,
+    plainroot_core_fs_async_completion_fn_v1 completion, void *user_data,
+    plainroot_core_fs_async_request **output);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_write_utf8_v1(
+    plainroot_core_fs_async_executor *executor,
+    const plainroot_core_fs_path_v1 *path, const char *text, size_t size,
+    const plainroot_core_fs_write_options_v1 *options,
+    plainroot_core_fs_async_completion_fn_v1 completion, void *user_data,
+    plainroot_core_fs_async_request **output);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_stat_v1(
+    plainroot_core_fs_async_executor *executor,
+    const plainroot_core_fs_path_v1 *path, uint32_t flags,
+    plainroot_core_fs_async_completion_fn_v1 completion, void *user_data,
+    plainroot_core_fs_async_request **output);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_list_directory_v1(
+    plainroot_core_fs_async_executor *executor,
+    const plainroot_core_fs_path_v1 *path,
+    plainroot_core_fs_async_completion_fn_v1 completion, void *user_data,
+    plainroot_core_fs_async_request **output);
 
 /* Set every input/output struct_size to sizeof(the struct). The error output is
  * optional; if supplied, initialize its struct_size. Unknown option flags are

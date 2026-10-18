@@ -19,6 +19,8 @@ using plainroot::core::filesystem::detail::set_error;
 using plainroot::core::filesystem::detail::valid_error_output;
 using plainroot::core::filesystem::detail::valid_path;
 using plainroot::core::filesystem::detail::valid_size;
+using plainroot::core::filesystem::detail::OperationControl;
+using plainroot::core::filesystem::detail::operation_cancelled;
 
 plainroot_core_fs_result_v1 exception_result() {
   try {
@@ -131,14 +133,17 @@ plainroot_core_fs_create_directories_v1(
   }
 }
 
-extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_list_directory_v1(
+plainroot_core_fs_result_v1
+plainroot::core::filesystem::detail::list_directory_controlled(
     const plainroot_core_fs_path_v1* path,
     plainroot_core_fs_listing** output,
-    plainroot_core_fs_error_v1* error) {
+    plainroot_core_fs_error_v1* error, size_t maximum_entries,
+    const OperationControl* control) {
   plainroot::core::filesystem::detail::clear_error_output(error);
   if (output != nullptr) *output = nullptr;
   if (!valid_path(path) || output == nullptr || !valid_error_output(error))
     return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  if (operation_cancelled(control)) return PLAINROOT_CORE_FS_CANCELLED;
 
   try {
     const std::string native_path(path->data, path->size);
@@ -157,12 +162,16 @@ extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_list_directory_v1(
 
     errno = 0;
     while (dirent* item = readdir(directory.get())) {
+      if (operation_cancelled(control)) return PLAINROOT_CORE_FS_CANCELLED;
       if (item->d_name[0] == '.' &&
           (item->d_name[1] == '\0' ||
            (item->d_name[1] == '.' && item->d_name[2] == '\0'))) {
         errno = 0;
         continue;
       }
+      if (maximum_entries != 0 &&
+          listing->entries.size() >= maximum_entries)
+        return PLAINROOT_CORE_FS_TOO_LARGE;
       listing->entries.push_back(
           {item->d_name, kind_from_dirent(item->d_type)});
       errno = 0;
@@ -182,6 +191,14 @@ extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_list_directory_v1(
   } catch (...) {
     return exception_result();
   }
+}
+
+extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_list_directory_v1(
+    const plainroot_core_fs_path_v1* path,
+    plainroot_core_fs_listing** output,
+    plainroot_core_fs_error_v1* error) {
+  return plainroot::core::filesystem::detail::list_directory_controlled(
+      path, output, error, 0, nullptr);
 }
 
 extern "C" size_t plainroot_core_fs_listing_count_v1(

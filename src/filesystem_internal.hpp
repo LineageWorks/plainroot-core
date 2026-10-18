@@ -26,6 +26,12 @@ struct plainroot_core_fs_listing {
 
 namespace plainroot::core::filesystem::detail {
 
+struct OperationControl {
+  void *user_data = nullptr;
+  bool (*is_cancelled)(void *user_data) = nullptr;
+  bool (*begin_commit)(void *user_data) = nullptr;
+};
+
 inline bool valid_size(uint32_t provided, size_t expected) {
   return provided >= expected;
 }
@@ -53,6 +59,11 @@ inline void set_error(plainroot_core_fs_error_v1 *error, int native_code) {
     error->struct_size = sizeof(*error);
     error->native_code = native_code;
   }
+}
+
+inline bool operation_cancelled(const OperationControl *control) {
+  return control != nullptr && control->is_cancelled != nullptr &&
+         control->is_cancelled(control->user_data);
 }
 
 inline plainroot_core_fs_result_v1 result_from_errno(int error) {
@@ -97,6 +108,21 @@ inline plainroot_core_fs_entry_kind_v1 kind_from_mode(mode_t mode) {
 }
 
 bool valid_utf8(const uint8_t *data, size_t size);
+
+plainroot_core_fs_result_v1 read_file_controlled(
+    const plainroot_core_fs_path_v1 *path,
+    const plainroot_core_fs_read_options_v1 *options,
+    plainroot_core_fs_buffer **output, plainroot_core_fs_error_v1 *error,
+    bool require_utf8, const OperationControl *control);
+plainroot_core_fs_result_v1 write_file_controlled(
+    const plainroot_core_fs_path_v1 *path, const void *data, size_t size,
+    const plainroot_core_fs_write_options_v1 *options,
+    plainroot_core_fs_error_v1 *error, bool require_utf8,
+    const OperationControl *control);
+plainroot_core_fs_result_v1 list_directory_controlled(
+    const plainroot_core_fs_path_v1 *path,
+    plainroot_core_fs_listing **output, plainroot_core_fs_error_v1 *error,
+    size_t maximum_entries, const OperationControl *control);
 
 }  // namespace plainroot::core::filesystem::detail
 

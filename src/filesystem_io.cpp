@@ -27,6 +27,8 @@ using plainroot::core::filesystem::detail::valid_error_output;
 using plainroot::core::filesystem::detail::valid_path;
 using plainroot::core::filesystem::detail::valid_size;
 using plainroot::core::filesystem::detail::valid_utf8;
+using plainroot::core::filesystem::detail::OperationControl;
+using plainroot::core::filesystem::detail::operation_cancelled;
 
 class FileDescriptor {
  public:
@@ -60,13 +62,14 @@ plainroot_core_fs_result_v1 read_file(
     const plainroot_core_fs_path_v1* path,
     const plainroot_core_fs_read_options_v1* options,
     plainroot_core_fs_buffer** output, plainroot_core_fs_error_v1* error,
-    bool require_utf8) {
+    bool require_utf8, const OperationControl* control) {
   plainroot::core::filesystem::detail::clear_error_output(error);
   if (output != nullptr) *output = nullptr;
   if (output == nullptr || !valid_path(path) || options == nullptr ||
       !valid_size(options->struct_size, sizeof(*options)) || options->flags != 0 ||
       !valid_error_output(error))
     return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  if (operation_cancelled(control)) return PLAINROOT_CORE_FS_CANCELLED;
 
   const uint64_t maximum_bytes =
       options->maximum_bytes == 0
@@ -104,6 +107,7 @@ plainroot_core_fs_result_v1 read_file(
     buffer->storage.reserve(initial_size + 1);
     std::array<uint8_t, 16384> chunk{};
     for (;;) {
+      if (operation_cancelled(control)) return PLAINROOT_CORE_FS_CANCELLED;
       const ssize_t count = read(file.get(), chunk.data(), chunk.size());
       if (count == 0) break;
       if (count < 0) {
@@ -173,11 +177,13 @@ bool make_temporary_name(std::string& output) {
 plainroot_core_fs_result_v1 write_file(
     const plainroot_core_fs_path_v1* path, const void* data, size_t size,
     const plainroot_core_fs_write_options_v1* options,
-    plainroot_core_fs_error_v1* error, bool require_utf8) {
+    plainroot_core_fs_error_v1* error, bool require_utf8,
+    const OperationControl* control) {
   plainroot::core::filesystem::detail::clear_error_output(error);
   if (!valid_path(path) || (data == nullptr && size != 0) ||
       !valid_options(options) || !valid_error_output(error))
     return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  if (operation_cancelled(control)) return PLAINROOT_CORE_FS_CANCELLED;
   const auto* bytes = static_cast<const uint8_t*>(data);
   if (require_utf8 && !valid_utf8(bytes, size))
     return PLAINROOT_CORE_FS_INVALID_UTF8;
@@ -263,6 +269,10 @@ plainroot_core_fs_result_v1 write_file(
     };
     size_t offset = 0;
     while (offset < size) {
+      if (operation_cancelled(control)) {
+        remove_temporary();
+        return PLAINROOT_CORE_FS_CANCELLED;
+      }
       const size_t remaining = size - offset;
       const size_t chunk_size = std::min(
           remaining, static_cast<size_t>(std::numeric_limits<ssize_t>::max()));
@@ -303,6 +313,11 @@ plainroot_core_fs_result_v1 write_file(
       return result_from_errno(failure);
     }
 
+    if (control != nullptr && control->begin_commit != nullptr &&
+        !control->begin_commit(control->user_data)) {
+      remove_temporary();
+      return PLAINROOT_CORE_FS_CANCELLED;
+    }
     if (renameat(directory.get(), temporary.c_str(), directory.get(),
                  basename.c_str()) != 0) {
       const int failure = errno;
@@ -324,6 +339,26 @@ plainroot_core_fs_result_v1 write_file(
 }
 
 }  // namespace
+
+namespace plainroot::core::filesystem::detail {
+
+plainroot_core_fs_result_v1 read_file_controlled(
+    const plainroot_core_fs_path_v1* path,
+    const plainroot_core_fs_read_options_v1* options,
+    plainroot_core_fs_buffer** output, plainroot_core_fs_error_v1* error,
+    bool require_utf8, const OperationControl* control) {
+  return read_file(path, options, output, error, require_utf8, control);
+}
+
+plainroot_core_fs_result_v1 write_file_controlled(
+    const plainroot_core_fs_path_v1* path, const void* data, size_t size,
+    const plainroot_core_fs_write_options_v1* options,
+    plainroot_core_fs_error_v1* error, bool require_utf8,
+    const OperationControl* control) {
+  return write_file(path, data, size, options, error, require_utf8, control);
+}
+
+}  // namespace plainroot::core::filesystem::detail
 
 namespace plainroot::core::filesystem::detail {
 
@@ -372,14 +407,14 @@ extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_read_bytes_v1(
     const plainroot_core_fs_path_v1* path,
     const plainroot_core_fs_read_options_v1* options,
     plainroot_core_fs_buffer** output, plainroot_core_fs_error_v1* error) {
-  return read_file(path, options, output, error, false);
+  return read_file(path, options, output, error, false, nullptr);
 }
 
 extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_read_utf8_v1(
     const plainroot_core_fs_path_v1* path,
     const plainroot_core_fs_read_options_v1* options,
     plainroot_core_fs_buffer** output, plainroot_core_fs_error_v1* error) {
-  return read_file(path, options, output, error, true);
+  return read_file(path, options, output, error, true, nullptr);
 }
 
 extern "C" const uint8_t* plainroot_core_fs_buffer_data_v1(
@@ -403,12 +438,12 @@ extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_write_bytes_v1(
     const plainroot_core_fs_path_v1* path, const void* data, size_t size,
     const plainroot_core_fs_write_options_v1* options,
     plainroot_core_fs_error_v1* error) {
-  return write_file(path, data, size, options, error, false);
+  return write_file(path, data, size, options, error, false, nullptr);
 }
 
 extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_write_utf8_v1(
     const plainroot_core_fs_path_v1* path, const char* text, size_t size,
     const plainroot_core_fs_write_options_v1* options,
     plainroot_core_fs_error_v1* error) {
-  return write_file(path, text, size, options, error, true);
+  return write_file(path, text, size, options, error, true, nullptr);
 }

@@ -31,15 +31,19 @@ meson install -C builddir
 Consumers use the `plainroot-core` Meson/pkg-config dependency. Include
 `<plainroot/core/log.h>`, `<plainroot/core/datetime.h>`, and
 `<plainroot/core/filesystem.h>` from C, or their `.hpp` counterparts from C++.
+The C++ asynchronous filesystem wrapper is
+`<plainroot/core/filesystem_async.hpp>`.
 
 ## Filesystem API
 
 The filesystem API is a focused shared utility for owned file buffers, safe
 whole-file replacement, metadata, directory creation, and nonrecursive
-directory listing. It uses native path bytes rather than assuming filenames
-are UTF-8. Text operations validate UTF-8 but preserve the original bytes,
-including line endings, BOMs, and embedded NULs. Whole-file reads are capped at
-64 MiB by default; callers can choose a different explicit limit.
+directory listing. It also provides bounded asynchronous versions of read,
+write, stat, and list operations. It uses native path bytes rather than
+assuming filenames are UTF-8. Text operations validate UTF-8 but preserve the
+original bytes, including line endings, BOMs, and embedded NULs. Whole-file
+reads are capped at 64 MiB by default; callers can choose a different explicit
+limit.
 
 Writes create a unique temporary file beside the destination and rename it
 into place. The default rejects a final symlink instead of following it. The
@@ -75,12 +79,52 @@ result = plainroot::core::filesystem::write_utf8(
 Directory listing is one level deep, excludes `.` and `..`, and sorts names by
 their native bytes. Entry type is a hint and may be unknown on filesystems that
 do not report it. Recursive traversal, extension filtering, pagination, file
-watchers, and asynchronous execution remain application policy or future
-phases. The planned asynchronous API will use a bounded worker queue and caller
-owned completion dispatch; toolkit consumers will route completion to the UI
-thread through the toolkit's existing `application_post` API. Watchers will
-deliver coalescible change hints, including an explicit rescan-required event
-after backend overflow, rather than promising a complete event history.
+watchers, and recursive traversal remain application policy or later phases.
+
+### Asynchronous operations
+
+`plainroot-core` 0.4.0 adds a bounded worker executor for byte and UTF-8 reads
+and writes, metadata lookup, and nonrecursive directory listing. Submission
+copies the path and write payload before it returns. A successful submission
+returns a request handle; every accepted request reaches one terminal result
+and invokes its callback if supplied, including requests canceled during
+shutdown. Excess queue,
+request-count, or byte-budget submissions return `PLAINROOT_CORE_FS_BUSY`, and
+requests that cannot fit the configured byte budget return
+`PLAINROOT_CORE_FS_TOO_LARGE`.
+
+The executor defaults to two workers, 32 queued requests, 64 accepted requests,
+256 MiB of reserved in-flight data, a 64 MiB per-request read/write limit, and
+4,096 entries per asynchronous listing. Paths are limited to 4,096 bytes.
+Limits can be lowered or raised within library safety bounds when the executor
+is created. The reservation budget includes input copies and a conservative
+bound for result data. Input reservations end when work completes; a retained
+read buffer or listing keeps its reservation until the result is taken or the
+request is released. The budget is also held through completion dispatch.
+
+The executor exposes a borrowed Linux `eventfd` for polling. Applications
+dispatch completions explicitly on the thread that created the executor; the
+optional wakeup callback is only a thread-safe signal and must not touch UI
+state. A toolkit adapter can use `plainroot_toolkit_application_post_v1` to
+schedule owner-thread dispatch. A callback borrows its request handle; retain
+the handle if it must outlive the callback. Read buffers and directory listings
+can be transferred from a completed request with the matching `take` function.
+
+Queued work can be canceled immediately. Running reads, writes, stats, and
+listings observe cancellation at their operation checkpoints. A write that has
+entered its commit phase cannot be canceled; after rename it reports the
+committed result, including `PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE` if the
+requested directory sync fails. Shutdown cancels queued requests, requests
+cancellation for running work, joins workers, and leaves callbacks for explicit
+dispatch. The caller must dispatch all completions before releasing the
+executor. Dispatch, shutdown, and release are owner-thread operations.
+The C++ `AsyncExecutor` is thread-affine as well; its `close()` method drains
+accepted callbacks before release, and its destructor calls `close()`. Call
+`AsyncRequest::retain()` in a callback to keep a request handle afterward.
+
+File watchers remain a later phase. They will deliver coalescible change
+hints, including an explicit rescan-required event after backend overflow,
+rather than promising a complete event history.
 The cross-project delivery plan is tracked in
 [`plainroot-filesystem-roadmap.md`](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-filesystem-roadmap.md).
 
