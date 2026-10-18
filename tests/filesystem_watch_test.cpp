@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -120,6 +122,73 @@ bool write_text(const std::string& path, std::string_view text) {
          PLAINROOT_CORE_FS_OK;
 }
 
+bool test_queue_overflow() {
+  std::ifstream queue_limit_file("/proc/sys/fs/inotify/max_queued_events");
+  size_t queue_limit = 0;
+  if (!(queue_limit_file >> queue_limit) || queue_limit == 0) {
+    std::cerr << "cannot read inotify queue limit; overflow check skipped\n";
+    return true;
+  }
+  constexpr size_t kMaximumTestEntries = 250000;
+  if (queue_limit >= kMaximumTestEntries) {
+    std::cerr << "inotify queue limit exceeds bounded test cap; overflow check skipped\n";
+    return true;
+  }
+
+  char temporary_template[] = "/tmp/plainroot-core-overflow-XXXXXX";
+  char* temporary_name = mkdtemp(temporary_template);
+  if (temporary_name == nullptr) return false;
+  const std::filesystem::path root(temporary_name);
+  struct Cleanup {
+    std::filesystem::path root;
+    ~Cleanup() {
+      std::error_code ignored;
+      std::filesystem::remove_all(root, ignored);
+    }
+  } cleanup{root};
+
+  plainroot::core::filesystem::Watcher watcher;
+  int32_t native_error = 0;
+  if (plainroot::core::filesystem::Watcher::watch_directory(
+          root.native(), watcher, &native_error) != PLAINROOT_CORE_FS_OK)
+    return false;
+
+  // Unique names prevent inotify's identical-event coalescing from hiding
+  // queue pressure. Deliberately do not dispatch until the queue overflows.
+  const size_t entries_to_create = queue_limit + 32;
+  for (size_t index = 0; index < entries_to_create; ++index) {
+    const auto name = "entry-" + std::to_string(index);
+    if (!std::filesystem::create_directory(root / name)) return false;
+  }
+
+  size_t overflow_events = 0;
+  size_t dispatched_total = 0;
+  const size_t maximum_dispatches =
+      (queue_limit + PLAINROOT_CORE_FS_WATCH_MAX_EVENTS - 1) /
+          PLAINROOT_CORE_FS_WATCH_MAX_EVENTS +
+      4;
+  for (size_t attempt = 0; attempt < maximum_dispatches; ++attempt) {
+    size_t dispatched = 0;
+    const auto result = watcher.dispatch(
+        [&](const plainroot::core::filesystem::WatchEvent& event) {
+          if (event.kind == PLAINROOT_CORE_FS_WATCH_RESCAN_REQUIRED)
+            ++overflow_events;
+        },
+        PLAINROOT_CORE_FS_WATCH_MAX_EVENTS, &dispatched);
+    if (result != PLAINROOT_CORE_FS_OK) return false;
+    dispatched_total += dispatched;
+    if (dispatched == 0) break;
+  }
+
+  if (watcher.release() != PLAINROOT_CORE_FS_OK) return false;
+  if (overflow_events != 1) {
+    std::cerr << "expected one overflow rescan event; got " << overflow_events
+              << " after dispatching " << dispatched_total << " events\n";
+    return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 int main() {
@@ -202,6 +271,8 @@ int main() {
           PLAINROOT_CORE_FS_NOT_FOUND ||
       invalid_watcher != nullptr || error.native_code == 0)
     return 16;
+
+  if (!test_queue_overflow()) return 17;
 
   return 0;
 }
