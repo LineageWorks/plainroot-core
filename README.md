@@ -82,7 +82,7 @@ thread through the toolkit's existing `application_post` API. Watchers will
 deliver coalescible change hints, including an explicit rescan-required event
 after backend overflow, rather than promising a complete event history.
 The cross-project delivery plan is tracked in
-[`plainroot-filesystem-roadmap.md`](../plainroot-docs/plainroot-filesystem-roadmap.md).
+[`plainroot-filesystem-roadmap.md`](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-filesystem-roadmap.md).
 
 ### C++ date/time example
 
