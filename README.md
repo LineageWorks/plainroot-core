@@ -29,8 +29,60 @@ meson install -C builddir
 ```
 
 Consumers use the `plainroot-core` Meson/pkg-config dependency. Include
-`<plainroot/core/log.h>` and `<plainroot/core/datetime.h>` from C, or
-`<plainroot/core/log.hpp>` and `<plainroot/core/datetime.hpp>` from C++.
+`<plainroot/core/log.h>`, `<plainroot/core/datetime.h>`, and
+`<plainroot/core/filesystem.h>` from C, or their `.hpp` counterparts from C++.
+
+## Filesystem API
+
+The filesystem API is a focused shared utility for owned file buffers, safe
+whole-file replacement, metadata, directory creation, and nonrecursive
+directory listing. It uses native path bytes rather than assuming filenames
+are UTF-8. Text operations validate UTF-8 but preserve the original bytes,
+including line endings, BOMs, and embedded NULs. Whole-file reads are capped at
+64 MiB by default; callers can choose a different explicit limit.
+
+Writes create a unique temporary file beside the destination and rename it
+into place. The default rejects a final symlink instead of following it. The
+optional durable mode syncs the file and then its parent directory; if the
+rename succeeds but the directory sync fails, the API reports
+`PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE` because the new contents are already
+visible. Atomic replacement changes the inode and does not promise to preserve
+ownership, ACLs, extended attributes, or hard links. Existing permission bits
+can be retained with `PLAINROOT_CORE_FS_WRITE_PRESERVE_PERMISSIONS`. New files
+are private (`0600`) by default; a caller can request explicit permission bits
+with `file_mode`. Temporary files stay private while their contents are being
+written.
+
+### C++ example
+
+```cpp
+#include <plainroot/core/filesystem.hpp>
+
+plainroot::core::filesystem::Buffer contents;
+auto result = plainroot::core::filesystem::read_utf8(
+    "/home/user/.config/plainroot/settings.json", contents);
+if (result == PLAINROOT_CORE_FS_OK) {
+  // contents.text() is a view valid while contents remains alive.
+}
+
+plainroot::core::filesystem::WriteOptions write_options;
+write_options.flags = PLAINROOT_CORE_FS_WRITE_PRESERVE_PERMISSIONS |
+                      PLAINROOT_CORE_FS_WRITE_DURABLE;
+result = plainroot::core::filesystem::write_utf8(
+    "/home/user/.config/plainroot/settings.json", "{}\n", write_options);
+```
+
+Directory listing is one level deep, excludes `.` and `..`, and sorts names by
+their native bytes. Entry type is a hint and may be unknown on filesystems that
+do not report it. Recursive traversal, extension filtering, pagination, file
+watchers, and asynchronous execution remain application policy or future
+phases. The planned asynchronous API will use a bounded worker queue and caller
+owned completion dispatch; toolkit consumers will route completion to the UI
+thread through the toolkit's existing `application_post` API. Watchers will
+deliver coalescible change hints, including an explicit rescan-required event
+after backend overflow, rather than promising a complete event history.
+The cross-project delivery plan is tracked in
+[`plainroot-filesystem-roadmap.md`](../plainroot-docs/plainroot-filesystem-roadmap.md).
 
 ### C++ date/time example
 

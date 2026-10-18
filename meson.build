@@ -1,7 +1,7 @@
 project(
   'plainroot-core',
   ['c', 'cpp'],
-  version: '0.2.0',
+  version: '0.3.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -25,6 +25,8 @@ core_library = library(
   'src/log.cpp',
   'src/log_spdlog.cpp',
   'src/datetime.cpp',
+  'src/filesystem_io.cpp',
+  'src/filesystem_directory.cpp',
   dependencies: [spdlog_headers],
   include_directories: include_directories('include'),
   cpp_args: ['-DPLAINROOT_CORE_BUILD', '-fvisibility-inlines-hidden'],
@@ -39,6 +41,8 @@ core_library = library(
 
 install_headers(
   'include/plainroot/core/export.h',
+  'include/plainroot/core/filesystem.h',
+  'include/plainroot/core/filesystem.hpp',
   'include/plainroot/core/datetime.h',
   'include/plainroot/core/datetime.hpp',
   'include/plainroot/core/log.h',

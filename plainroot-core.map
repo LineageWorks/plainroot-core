@@ -11,3 +11,8 @@ PLAINROOT_CORE_0.2 {
     plainroot_core_monotonic_*;
     plainroot_core_time_zone_*;
 } PLAINROOT_CORE_0.1;
+
+PLAINROOT_CORE_0.3 {
+  global:
+    plainroot_core_fs_*;
+} PLAINROOT_CORE_0.2;
