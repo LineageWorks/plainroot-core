@@ -148,6 +148,9 @@ does not expose its types or constants.
 
 The cross-project delivery plan is tracked in
 [`plainroot-filesystem-roadmap.md`](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-filesystem-roadmap.md).
+The planned transport-neutral streaming contract and its staged implementation
+are tracked in the
+[`plainroot-streaming-roadmap.md`](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-streaming-roadmap.md).
 
 ### C++ date/time example
 
