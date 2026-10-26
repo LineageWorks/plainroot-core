@@ -97,6 +97,15 @@ filesystem_async_test = executable(
 )
 test('async filesystem API', filesystem_async_test)
 
+filesystem_sync_test = executable(
+  'plainroot-core-filesystem-sync-test',
+  'tests/filesystem_sync_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  install: false,
+)
+test('synchronous filesystem API', filesystem_sync_test)
+
 filesystem_watch_test = executable(
   'plainroot-core-filesystem-watch-test',
   'tests/filesystem_watch_test.cpp',
