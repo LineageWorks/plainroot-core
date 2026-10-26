@@ -33,7 +33,8 @@ Consumers use the `plainroot-core` Meson/pkg-config dependency. Include
 `<plainroot/core/filesystem.h>` from C, or their `.hpp` counterparts from C++.
 The C++ asynchronous filesystem wrapper is
 `<plainroot/core/filesystem_async.hpp>`, and the watcher wrapper is
-`<plainroot/core/filesystem_watch.hpp>`.
+`<plainroot/core/filesystem_watch.hpp>`. The streaming reader uses
+`<plainroot/core/stream.h>` from C and `<plainroot/core/stream.hpp>` from C++.
 
 ## Filesystem API
 
@@ -81,6 +82,50 @@ Directory listing is one level deep, excludes `.` and `..`, and sorts names by
 their native bytes. Entry type is a hint and may be unknown on filesystems that
 do not report it. Recursive traversal, extension filtering, and pagination
 remain application policy or later phases.
+
+### Sequential byte readers
+
+Core 0.6.0 adds a synchronous reader for regular files and borrowed immutable
+memory. Reads fill caller-provided buffers and report the byte count. The
+reader does not accumulate the entire source or retain the destination buffer.
+The memory source borrows its input; keep that storage alive and unchanged
+until the reader is released. File size and seek support are reported as
+capabilities, and file size is queried each time info is requested.
+
+Readers are not safe for concurrent calls. Serialize read, info, seek, and
+release. Handles may move between threads while idle. The current file adapter
+follows symlinks and accepts regular files only. `END_OF_STREAM` and
+`WOULD_BLOCK` are distinct results; successful reads always transfer at least
+one byte. A zero-capacity read is invalid.
+
+```cpp
+#include <plainroot/core/stream.hpp>
+
+#include <array>
+#include <cstddef>
+#include <string_view>
+
+const std::string_view path = "/path/to/file";
+plainroot::core::stream::Reader reader;
+auto result = plainroot::core::stream::Reader::open_file(path, reader);
+if (result == PLAINROOT_CORE_STREAM_OK) {
+  std::array<std::byte, 16 * 1024> chunk{};
+  std::size_t bytes_read = 0;
+  do {
+    result = reader.read(chunk, bytes_read);
+    if (result == PLAINROOT_CORE_STREAM_OK) {
+      // Consume chunk[0..bytes_read], then reuse the same storage.
+    }
+  } while (result == PLAINROOT_CORE_STREAM_OK);
+  // END_OF_STREAM is normal completion; other results report failure.
+}
+```
+
+The C++ memory reader accepts a `std::span<const std::byte>` and borrows it for
+the reader lifetime. Async chunk ownership, write sinks, network adapters,
+buffer pools, and content caches remain later phases; the
+[`streaming roadmap`](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-streaming-roadmap.md)
+records their contracts and gates.
 
 ### Asynchronous operations
 

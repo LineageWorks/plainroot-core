@@ -26,3 +26,8 @@ PLAINROOT_CORE_0.5 {
   global:
     plainroot_core_fs_watcher_*;
 } PLAINROOT_CORE_0.4;
+
+PLAINROOT_CORE_0.6 {
+  global:
+    plainroot_core_stream_*;
+} PLAINROOT_CORE_0.5;
