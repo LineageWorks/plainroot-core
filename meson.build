@@ -105,3 +105,21 @@ filesystem_watch_test = executable(
   install: false,
 )
 test('filesystem watcher API', filesystem_watch_test)
+
+stream_reader_c_test = executable(
+  'plainroot-core-stream-reader-c-test',
+  'tests/stream_reader_c_test.c',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  install: false,
+)
+test('C stream reader API', stream_reader_c_test)
+
+stream_reader_cpp_test = executable(
+  'plainroot-core-stream-reader-cpp-test',
+  'tests/stream_reader_cpp_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  install: false,
+)
+test('C++ stream reader API', stream_reader_cpp_test)

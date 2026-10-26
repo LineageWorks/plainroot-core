@@ -39,6 +39,8 @@ class FileDescriptor {
 
 ReaderResult result_from_errno(int error) {
   switch (error) {
+    case EINVAL:
+      return PLAINROOT_CORE_STREAM_INVALID_ARGUMENT;
     case ENOENT:
       return PLAINROOT_CORE_STREAM_NOT_FOUND;
     case EACCES:
