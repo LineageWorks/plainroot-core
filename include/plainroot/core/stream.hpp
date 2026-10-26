@@ -119,6 +119,10 @@ class Reader final {
         native_error);
   }
 
+  /* Borrowed handle for interoperating with C APIs. It remains valid only
+   * while this Reader is alive; callers still serialize all reader operations. */
+  plainroot_core_stream_reader* c_handle() const noexcept { return handle_; }
+
   explicit operator bool() const { return handle_ != nullptr; }
 
  private:

@@ -97,6 +97,9 @@ int main() {
   if (!check(!reader && static_cast<bool>(moved),
              "move construction did not transfer reader ownership"))
     return 10;
+  if (!check(moved.c_handle() != nullptr,
+             "borrowed C handle is not available"))
+    return 22;
   Reader replacement;
   if (!check(Reader::open_memory(std::span<const std::byte>{}, replacement) ==
                  PLAINROOT_CORE_STREAM_OK,

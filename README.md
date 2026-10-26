@@ -122,8 +122,10 @@ if (result == PLAINROOT_CORE_STREAM_OK) {
 ```
 
 The C++ memory reader accepts a `std::span<const std::byte>` and borrows it for
-the reader lifetime. Async chunk ownership, write sinks, network adapters,
-buffer pools, and content caches remain later phases; the
+the reader lifetime. `Reader::c_handle()` returns a borrowed opaque handle for
+interoperating with C APIs; keep the `Reader` alive and continue to serialize
+operations while the handle is in use. Async chunk ownership, write sinks,
+network adapters, buffer pools, and content caches remain later phases; the
 [`streaming roadmap`](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-streaming-roadmap.md)
 records their contracts and gates.
 
