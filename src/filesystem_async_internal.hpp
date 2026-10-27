@@ -45,6 +45,11 @@ struct plainroot_core_fs_async_request {
   plainroot_core_fs_listing *listing = nullptr;
   plainroot_core_fs_metadata_v1 metadata{};
   plainroot_core_fs_async_request *completion_next = nullptr;
+  void *test_commit_checkpoint_user_data = nullptr;
+  void (*test_commit_checkpoint)(
+      void *user_data,
+      plainroot::core::filesystem::detail::TestCommitCheckpoint checkpoint)
+      noexcept = nullptr;
 
   ~plainroot_core_fs_async_request();
 };

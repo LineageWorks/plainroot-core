@@ -313,11 +313,21 @@ plainroot_core_fs_result_v1 write_file(
       return result_from_errno(failure);
     }
 
+    if (control != nullptr && control->test_commit_checkpoint != nullptr)
+      control->test_commit_checkpoint(
+          control->test_checkpoint_user_data,
+          plainroot::core::filesystem::detail::TestCommitCheckpoint::
+              BeforeBeginCommit);
     if (control != nullptr && control->begin_commit != nullptr &&
         !control->begin_commit(control->user_data)) {
       remove_temporary();
       return PLAINROOT_CORE_FS_CANCELLED;
     }
+    if (control != nullptr && control->test_commit_checkpoint != nullptr)
+      control->test_commit_checkpoint(
+          control->test_checkpoint_user_data,
+          plainroot::core::filesystem::detail::TestCommitCheckpoint::
+              EnteredCommit);
     if (renameat(directory.get(), temporary.c_str(), directory.get(),
                  basename.c_str()) != 0) {
       const int failure = errno;

@@ -40,8 +40,10 @@ plainroot_core_fs_result_v1 perform_request(
   path.struct_size = sizeof(path);
   path.data = request->path.data();
   path.size = request->path.size();
-  const OperationControl control{request, request_cancelled,
-                                 request_begin_commit};
+  const OperationControl control{
+      request, request_cancelled, request_begin_commit,
+      request->test_commit_checkpoint_user_data,
+      request->test_commit_checkpoint};
   using plainroot::core::filesystem::detail::read_file_controlled;
   using plainroot::core::filesystem::detail::write_file_controlled;
   using plainroot::core::filesystem::detail::list_directory_controlled;

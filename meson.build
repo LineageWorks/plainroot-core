@@ -129,6 +129,17 @@ filesystem_async_callback_test = executable(
 )
 test('async filesystem callback teardown', filesystem_async_callback_test)
 
+filesystem_async_commit_boundary_test = executable(
+  'plainroot-core-filesystem-async-commit-boundary-test',
+  'tests/filesystem_async_commit_boundary_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include', 'src'),
+  dependencies: [threads_dep],
+  install: false,
+)
+test('async filesystem write commit boundary',
+     filesystem_async_commit_boundary_test)
+
 filesystem_sync_test = executable(
   'plainroot-core-filesystem-sync-test',
   'tests/filesystem_sync_test.cpp',

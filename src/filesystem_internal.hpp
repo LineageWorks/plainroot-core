@@ -26,10 +26,15 @@ struct plainroot_core_fs_listing {
 
 namespace plainroot::core::filesystem::detail {
 
+enum class TestCommitCheckpoint { BeforeBeginCommit, EnteredCommit };
+
 struct OperationControl {
   void *user_data = nullptr;
   bool (*is_cancelled)(void *user_data) = nullptr;
   bool (*begin_commit)(void *user_data) = nullptr;
+  void *test_checkpoint_user_data = nullptr;
+  void (*test_commit_checkpoint)(
+      void *user_data, TestCommitCheckpoint checkpoint) noexcept = nullptr;
 };
 
 inline bool valid_size(uint32_t provided, size_t expected) {
