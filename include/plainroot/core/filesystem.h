@@ -345,8 +345,10 @@ plainroot_core_fs_write_utf8_v1(
 
 /* Metadata lookup does not follow symlinks unless requested. Directory listing
  * is nonrecursive, excludes dot entries, preserves native filename bytes, and
- * returns entries sorted by bytewise name order. Entry kinds are hints; call
- * stat when current metadata is required. */
+ * returns entries sorted by bytewise name order. A listing owns the names it
+ * returns, but is not an atomic filesystem snapshot: entries can disappear or
+ * change before they are used. Entry kinds are hints; call stat when current
+ * metadata is required, and handle NOT_FOUND if the entry has disappeared. */
 PLAINROOT_CORE_API plainroot_core_fs_result_v1
 plainroot_core_fs_stat_v1(const plainroot_core_fs_path_v1 *path,
                           uint32_t flags,

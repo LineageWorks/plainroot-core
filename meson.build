@@ -149,6 +149,16 @@ filesystem_sync_test = executable(
 )
 test('synchronous filesystem API', filesystem_sync_test)
 
+filesystem_sync_disappearance_test = executable(
+  'plainroot-core-filesystem-sync-disappearance-test',
+  'tests/filesystem_sync_disappearance_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  install: false,
+)
+test('filesystem listing entry disappearance',
+     filesystem_sync_disappearance_test)
+
 filesystem_sync_fault_test = executable(
   'plainroot-core-filesystem-sync-fault-test',
   'tests/filesystem_sync_fault_test.cpp',
