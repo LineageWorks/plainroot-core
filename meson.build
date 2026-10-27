@@ -149,6 +149,16 @@ filesystem_sync_test = executable(
 )
 test('synchronous filesystem API', filesystem_sync_test)
 
+filesystem_sync_fault_test = executable(
+  'plainroot-core-filesystem-sync-fault-test',
+  'tests/filesystem_sync_fault_test.cpp',
+  'src/filesystem_io.cpp',
+  include_directories: include_directories('include', 'src'),
+  install: false,
+)
+test('synchronous filesystem write fault handling',
+     filesystem_sync_fault_test)
+
 filesystem_watch_test = executable(
   'plainroot-core-filesystem-watch-test',
   'tests/filesystem_watch_test.cpp',

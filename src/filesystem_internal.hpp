@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <vector>
 
 struct plainroot_core_fs_buffer {
@@ -28,6 +29,15 @@ namespace plainroot::core::filesystem::detail {
 
 enum class TestCommitCheckpoint { BeforeBeginCommit, EnteredCommit };
 
+struct TestWriteSyscalls {
+  void *user_data = nullptr;
+  ssize_t (*write)(void *user_data, int fd, const void *data, size_t size) =
+      nullptr;
+  int (*fsync)(void *user_data, int fd) = nullptr;
+  int (*unlinkat)(void *user_data, int directory_fd, const char *path,
+                  int flags) = nullptr;
+};
+
 struct OperationControl {
   void *user_data = nullptr;
   bool (*is_cancelled)(void *user_data) = nullptr;
@@ -35,6 +45,7 @@ struct OperationControl {
   void *test_checkpoint_user_data = nullptr;
   void (*test_commit_checkpoint)(
       void *user_data, TestCommitCheckpoint checkpoint) noexcept = nullptr;
+  const TestWriteSyscalls *test_write_syscalls = nullptr;
 };
 
 inline bool valid_size(uint32_t provided, size_t expected) {

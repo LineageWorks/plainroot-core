@@ -264,8 +264,15 @@ plainroot_core_fs_result_v1 write_file(
       return PLAINROOT_CORE_FS_ALREADY_EXISTS;
     }
 
+    const auto* test_syscalls =
+        control == nullptr ? nullptr : control->test_write_syscalls;
     auto remove_temporary = [&] {
-      unlinkat(directory.get(), temporary.c_str(), 0);
+      if (test_syscalls != nullptr && test_syscalls->unlinkat != nullptr) {
+        test_syscalls->unlinkat(test_syscalls->user_data, directory.get(),
+                               temporary.c_str(), 0);
+      } else {
+        unlinkat(directory.get(), temporary.c_str(), 0);
+      }
     };
     size_t offset = 0;
     while (offset < size) {
@@ -276,8 +283,12 @@ plainroot_core_fs_result_v1 write_file(
       const size_t remaining = size - offset;
       const size_t chunk_size = std::min(
           remaining, static_cast<size_t>(std::numeric_limits<ssize_t>::max()));
-      const ssize_t count = write(temporary_file.get(), bytes + offset,
-                                  chunk_size);
+      const ssize_t count =
+          test_syscalls != nullptr && test_syscalls->write != nullptr
+              ? test_syscalls->write(test_syscalls->user_data,
+                                     temporary_file.get(), bytes + offset,
+                                     chunk_size)
+              : write(temporary_file.get(), bytes + offset, chunk_size);
       if (count < 0 && errno == EINTR) continue;
       if (count <= 0) {
         const int failure = count == 0 ? EIO : errno;
@@ -298,8 +309,13 @@ plainroot_core_fs_result_v1 write_file(
       return result_from_errno(failure);
     }
 
+    const auto sync_fd = [&](int fd) {
+      return test_syscalls != nullptr && test_syscalls->fsync != nullptr
+                 ? test_syscalls->fsync(test_syscalls->user_data, fd)
+                 : fsync(fd);
+    };
     if ((options->flags & PLAINROOT_CORE_FS_WRITE_DURABLE) != 0 &&
-        fsync(temporary_file.get()) != 0) {
+        sync_fd(temporary_file.get()) != 0) {
       const int failure = errno;
       set_error(error, failure);
       remove_temporary();
@@ -337,7 +353,7 @@ plainroot_core_fs_result_v1 write_file(
     }
 
     if ((options->flags & PLAINROOT_CORE_FS_WRITE_DURABLE) != 0 &&
-        fsync(directory.get()) != 0) {
+        sync_fd(directory.get()) != 0) {
       const int failure = errno;
       set_error(error, failure);
       return PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE;
