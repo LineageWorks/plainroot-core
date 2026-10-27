@@ -275,6 +275,7 @@ plainroot_core_fs_async_executor_shutdown_v1(
   std::lock_guard shutdown_lock(state->shutdown_mutex);
   {
     std::lock_guard lock(state->mutex);
+    if (state->dispatching) return PLAINROOT_CORE_FS_BUSY;
     if (!state->stopping) {
       state->stopping = true;
       while (!state->queued.empty()) {

@@ -96,8 +96,10 @@ using AsyncCompletion =
     std::function<void(AsyncRequest&, Result, int32_t native_error)>;
 
 /* AsyncExecutor is thread-affine. Dispatch, shutdown, close, and destruction
- * belong on the thread that created it. Destruction shuts down and dispatches
- * accepted request completions before releasing the native executor. */
+ * belong on the thread that created it. The executor must outlive dispatch and
+ * its completion callbacks. Recursive dispatch or close from a callback
+ * returns BUSY; finish teardown after dispatch returns. Destruction shuts down
+ * and dispatches accepted request completions before releasing the executor. */
 class AsyncExecutor {
  public:
   AsyncExecutor() : owner_thread_(std::this_thread::get_id()) {}

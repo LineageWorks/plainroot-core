@@ -246,9 +246,11 @@ PLAINROOT_CORE_API plainroot_core_fs_result_v1
 plainroot_core_fs_async_executor_dispatch_v1(
     plainroot_core_fs_async_executor *executor, size_t maximum_completions,
     size_t *dispatched);
-/* Dispatch, shutdown, and release must run on the creating thread. Shutdown
- * cancels queued work, requests cancellation of running work, waits for workers,
- * and leaves terminal callbacks queued for owner-thread dispatch. */
+/* Dispatch, shutdown, and release must run on the creating thread. Recursive
+ * dispatch and shutdown or release from a completion callback return BUSY;
+ * finish executor teardown after dispatch returns. Shutdown cancels queued
+ * work, requests cancellation of running work, waits for workers, and leaves
+ * terminal callbacks queued for owner-thread dispatch. */
 PLAINROOT_CORE_API plainroot_core_fs_result_v1
 plainroot_core_fs_async_executor_shutdown_v1(
     plainroot_core_fs_async_executor *executor);

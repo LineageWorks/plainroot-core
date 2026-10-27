@@ -119,6 +119,16 @@ filesystem_async_running_cancel_test = executable(
 test('async filesystem running cancellation',
      filesystem_async_running_cancel_test)
 
+filesystem_async_callback_test = executable(
+  'plainroot-core-filesystem-async-callback-test',
+  'tests/filesystem_async_callback_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  dependencies: [threads_dep],
+  install: false,
+)
+test('async filesystem callback teardown', filesystem_async_callback_test)
+
 filesystem_sync_test = executable(
   'plainroot-core-filesystem-sync-test',
   'tests/filesystem_sync_test.cpp',

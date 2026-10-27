@@ -166,8 +166,11 @@ requested directory sync fails. Shutdown cancels queued requests, requests
 cancellation for running work, joins workers, and leaves callbacks for explicit
 dispatch. The caller must dispatch all completions before releasing the
 executor. Dispatch, shutdown, and release are owner-thread operations.
-The C++ `AsyncExecutor` is thread-affine as well; its `close()` method drains
-accepted callbacks before release, and its destructor calls `close()`. Call
+Recursive dispatch, shutdown, and release from a completion callback return
+`PLAINROOT_CORE_FS_BUSY`; defer executor teardown until dispatch returns, and
+keep the executor alive through dispatch and callback execution. The C++
+`AsyncExecutor` follows the same rule: `close()` drains accepted callbacks
+before release, and its destructor calls `close()`. Call
 `AsyncRequest::retain()` in a callback to keep a request handle afterward.
 
 ### File and directory watchers
