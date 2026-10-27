@@ -97,6 +97,28 @@ filesystem_async_test = executable(
 )
 test('async filesystem API', filesystem_async_test)
 
+filesystem_async_queue_test = executable(
+  'plainroot-core-filesystem-async-queue-test',
+  'tests/filesystem_async_queue_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  dependencies: [threads_dep],
+  install: false,
+)
+test('async filesystem queued cancellation and shutdown',
+     filesystem_async_queue_test)
+
+filesystem_async_running_cancel_test = executable(
+  'plainroot-core-filesystem-async-running-cancel-test',
+  'tests/filesystem_async_running_cancel_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  dependencies: [threads_dep],
+  install: false,
+)
+test('async filesystem running cancellation',
+     filesystem_async_running_cancel_test)
+
 filesystem_sync_test = executable(
   'plainroot-core-filesystem-sync-test',
   'tests/filesystem_sync_test.cpp',
