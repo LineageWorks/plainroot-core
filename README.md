@@ -31,6 +31,8 @@ meson install -C builddir
 Consumers use the `plainroot-core` Meson/pkg-config dependency. Include
 `<plainroot/core/log.h>`, `<plainroot/core/datetime.h>`, and
 `<plainroot/core/filesystem.h>` from C, or their `.hpp` counterparts from C++.
+Path operations use `<plainroot/core/path.h>` and
+`<plainroot/core/path.hpp>`.
 The C++ asynchronous filesystem wrapper is
 `<plainroot/core/filesystem_async.hpp>`, and the watcher wrapper is
 `<plainroot/core/filesystem_watch.hpp>`. The streaming reader uses
@@ -46,6 +48,29 @@ assuming filenames are UTF-8. Text operations validate UTF-8 but preserve the
 original bytes, including line endings, BOMs, and embedded NULs. Whole-file
 reads are capped at 64 MiB by default; callers can choose a different explicit
 limit.
+
+Core 0.7.0 adds lexical path operations and filesystem-backed predicates.
+`normalize()` and `absolute()` are lexical: they do not access the target or
+resolve symlinks. `resolve()` expands a leading `~`, `~/`, or `~./`, then
+expands `$NAME` and `${NAME}` once, and returns a normalized absolute path.
+Expansion values are copied without recursive expansion. A missing or empty
+`HOME`, or an unset referenced variable, returns a distinct result. The
+expansion grammar is deliberately not a shell: command substitutions, globs,
+and default-value expressions are not evaluated. `canonical()` is separate,
+follows symlinks, and requires an existing target. Existence and type queries
+reuse the metadata API and can either inspect the final symlink entry or follow
+it explicitly.
+
+```cpp
+#include <plainroot/core/path.hpp>
+
+plainroot::core::path::Path resolved;
+const auto result = plainroot::core::path::resolve(
+    "~./Documents/notes.txt", resolved);
+if (result == PLAINROOT_CORE_FS_OK) {
+  // resolved.bytes() is a native-byte view owned by resolved.
+}
+```
 
 Writes create a unique temporary file beside the destination and rename it
 into place. The default rejects a final symlink instead of following it. The

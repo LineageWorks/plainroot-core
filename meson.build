@@ -1,7 +1,7 @@
 project(
   'plainroot-core',
   ['c', 'cpp'],
-  version: '0.6.0',
+  version: '0.7.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -31,6 +31,7 @@ core_library = library(
   'src/filesystem_async_requests.cpp',
   'src/filesystem_async_workers.cpp',
   'src/filesystem_watch.cpp',
+  'src/path.cpp',
   'src/stream.cpp',
   dependencies: [spdlog_headers, threads_dep],
   include_directories: include_directories('include'),
@@ -48,6 +49,8 @@ install_headers(
   'include/plainroot/core/export.h',
   'include/plainroot/core/filesystem.h',
   'include/plainroot/core/filesystem.hpp',
+  'include/plainroot/core/path.h',
+  'include/plainroot/core/path.hpp',
   'include/plainroot/core/filesystem_async.hpp',
   'include/plainroot/core/filesystem_watch.hpp',
   'include/plainroot/core/stream.h',
@@ -148,6 +151,24 @@ filesystem_sync_test = executable(
   install: false,
 )
 test('synchronous filesystem API', filesystem_sync_test)
+
+path_api_test = executable(
+  'plainroot-core-path-api-test',
+  'tests/path_api_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  install: false,
+)
+test('path API', path_api_test)
+
+path_api_c_test = executable(
+  'plainroot-core-path-api-c-test',
+  'tests/path_api_c_test.c',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  install: false,
+)
+test('C path API', path_api_c_test)
 
 filesystem_sync_disappearance_test = executable(
   'plainroot-core-filesystem-sync-disappearance-test',

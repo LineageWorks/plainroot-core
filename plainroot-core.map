@@ -31,3 +31,8 @@ PLAINROOT_CORE_0.6 {
   global:
     plainroot_core_stream_*;
 } PLAINROOT_CORE_0.5;
+
+PLAINROOT_CORE_0.7 {
+  global:
+    plainroot_core_path_*;
+} PLAINROOT_CORE_0.6;

@@ -48,6 +48,10 @@ typedef enum plainroot_core_fs_result_v1 {
   PLAINROOT_CORE_FS_NOT_READY = 20,
   PLAINROOT_CORE_FS_TOO_LATE = 21,
   PLAINROOT_CORE_FS_ALREADY_CONSUMED = 22,
+  /* Home expansion was requested but HOME is unset or empty. */
+  PLAINROOT_CORE_FS_HOME_UNAVAILABLE = 23,
+  /* Environment expansion referenced a variable that is not set. */
+  PLAINROOT_CORE_FS_ENVIRONMENT_VARIABLE_UNSET = 24,
 } plainroot_core_fs_result_v1;
 
 typedef enum plainroot_core_fs_entry_kind_v1 {
