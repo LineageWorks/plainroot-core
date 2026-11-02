@@ -255,6 +255,18 @@ class AsyncExecutor {
     });
   }
 
+  Result create_directory(std::string_view path, AsyncRequest& output,
+                          AsyncCompletion completion = {}) {
+    plainroot_core_fs_path_v1 native_path{};
+    if (!make_path(path, native_path))
+      return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+    return submit(output, std::move(completion), [&](auto callback, auto data,
+                                                    auto* request) {
+      return plainroot_core_fs_async_create_directory_v1(
+          handle_, &native_path, callback, data, request);
+    });
+  }
+
  private:
   struct CompletionHolder {
     explicit CompletionHolder(AsyncCompletion value)

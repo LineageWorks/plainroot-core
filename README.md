@@ -43,11 +43,11 @@ The C++ asynchronous filesystem wrapper is
 The filesystem API is a focused shared utility for owned file buffers, safe
 whole-file replacement, metadata, directory creation, and nonrecursive
 directory listing. It also provides bounded asynchronous versions of read,
-write, stat, and list operations. It uses native path bytes rather than
-assuming filenames are UTF-8. Text operations validate UTF-8 but preserve the
-original bytes, including line endings, BOMs, and embedded NULs. Whole-file
-reads are capped at 64 MiB by default; callers can choose a different explicit
-limit.
+write, stat, list, and single-directory creation operations. It uses native
+path bytes rather than assuming filenames are UTF-8. Text operations validate
+UTF-8 but preserve the original bytes, including line endings, BOMs, and
+embedded NULs. Whole-file reads are capped at 64 MiB by default; callers can
+choose a different explicit limit.
 
 Core 0.7.0 adds lexical path operations and filesystem-backed predicates.
 `normalize()` and `absolute()` are lexical: they do not access the target or
@@ -60,6 +60,13 @@ and default-value expressions are not evaluated. `canonical()` is separate,
 follows symlinks, and requires an existing target. Existence and type queries
 reuse the metadata API and can either inspect the final symlink entry or follow
 it explicitly.
+
+Core 0.8.0 adds `create_directory()` for creating one directory entry without
+creating missing parents. It reports `ALREADY_EXISTS` for any existing entry,
+and applies the conventional `0777` mode through the process umask. The async
+executor also provides `create_directory()`; cancellation is no longer possible
+once its filesystem side effect begins. The existing `create_directories()`
+helper remains available when recursive parent creation is intended.
 
 ```cpp
 #include <plainroot/core/path.hpp>

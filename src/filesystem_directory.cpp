@@ -133,6 +133,26 @@ plainroot_core_fs_create_directories_v1(
   }
 }
 
+extern "C" plainroot_core_fs_result_v1
+plainroot_core_fs_create_directory_v1(
+    const plainroot_core_fs_path_v1* path,
+    plainroot_core_fs_error_v1* error) {
+  plainroot::core::filesystem::detail::clear_error_output(error);
+  if (!valid_path(path) || !valid_error_output(error))
+    return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+
+  try {
+    const std::string native_path(path->data, path->size);
+    if (mkdir(native_path.c_str(), 0777) == 0)
+      return PLAINROOT_CORE_FS_OK;
+    const int failure = errno;
+    set_error(error, failure);
+    return result_from_errno(failure);
+  } catch (...) {
+    return exception_result();
+  }
+}
+
 plainroot_core_fs_result_v1
 plainroot::core::filesystem::detail::list_directory_controlled(
     const plainroot_core_fs_path_v1* path,

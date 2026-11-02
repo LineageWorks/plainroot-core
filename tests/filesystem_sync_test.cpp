@@ -228,6 +228,32 @@ bool test_sorted_listing(const std::filesystem::path& root) {
   return true;
 }
 
+bool test_create_directory(const std::filesystem::path& root) {
+  const auto target = root / "new-directory";
+  const std::string target_path = target.native();
+  if (!check(fs::create_directory(target_path) == PLAINROOT_CORE_FS_OK &&
+                 std::filesystem::is_directory(target),
+             "single-directory creation did not create its target"))
+    return false;
+  if (!check(fs::create_directory(target_path) ==
+                 PLAINROOT_CORE_FS_ALREADY_EXISTS,
+             "single-directory creation accepted an existing directory"))
+    return false;
+
+  const auto existing_file = (root / "payload.bin").native();
+  if (!check(fs::create_directory(existing_file) ==
+                 PLAINROOT_CORE_FS_ALREADY_EXISTS,
+             "single-directory creation replaced or misreported a file"))
+    return false;
+
+  const auto missing_parent = (root / "missing-parent" / "child").native();
+  if (!check(fs::create_directory(missing_parent) == PLAINROOT_CORE_FS_NOT_FOUND,
+             "single-directory creation created missing parents"))
+    return false;
+  return check(fs::create_directory({}) == PLAINROOT_CORE_FS_INVALID_ARGUMENT,
+               "single-directory creation accepted an empty path");
+}
+
 bool test_temporary_cleanup(const std::filesystem::path& root) {
   fs::DirectoryListing listing;
   if (!check(fs::list_directory(root.native(), listing) == PLAINROOT_CORE_FS_OK,
@@ -254,6 +280,7 @@ int main() {
   if (!test_reads(temporary.path())) return 2;
   if (!test_atomic_writes_and_symlinks(temporary.path())) return 3;
   if (!test_sorted_listing(temporary.path())) return 4;
-  if (!test_temporary_cleanup(temporary.path())) return 5;
+  if (!test_create_directory(temporary.path())) return 5;
+  if (!test_temporary_cleanup(temporary.path())) return 6;
   return 0;
 }

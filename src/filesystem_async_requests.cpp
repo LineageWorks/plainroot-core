@@ -401,3 +401,26 @@ plainroot_core_fs_async_list_directory_v1(
     return result_from_exception();
   }
 }
+
+extern "C" plainroot_core_fs_result_v1
+plainroot_core_fs_async_create_directory_v1(
+    plainroot_core_fs_async_executor* executor,
+    const plainroot_core_fs_path_v1* path,
+    plainroot_core_fs_async_completion_fn_v1 completion, void* user_data,
+    plainroot_core_fs_async_request** output) {
+  if (output == nullptr) return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  *output = nullptr;
+  if (executor == nullptr || executor->state == nullptr)
+    return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  try {
+    auto request = std::make_unique<plainroot_core_fs_async_request>();
+    const auto path_result = copy_path(path, request.get());
+    if (path_result != PLAINROOT_CORE_FS_OK) return path_result;
+    request->operation = Operation::CreateDirectory;
+    request->completion = completion;
+    request->user_data = user_data;
+    return submit(executor, request.release(), 0, output);
+  } catch (...) {
+    return result_from_exception();
+  }
+}

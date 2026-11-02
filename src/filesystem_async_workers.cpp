@@ -74,6 +74,9 @@ plainroot_core_fs_result_v1 perform_request(
       return list_directory_controlled(
           &path, &request->listing, error,
           request->maximum_directory_entries, &control);
+    case Operation::CreateDirectory:
+      if (!request_begin_commit(request)) return PLAINROOT_CORE_FS_CANCELLED;
+      return plainroot_core_fs_create_directory_v1(&path, error);
   }
   return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
 }

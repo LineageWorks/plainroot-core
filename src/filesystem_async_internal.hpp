@@ -13,7 +13,15 @@
 
 namespace plainroot::core::filesystem::async_detail {
 
-enum class Operation { ReadBytes, ReadUtf8, WriteBytes, WriteUtf8, Stat, List };
+enum class Operation {
+  ReadBytes,
+  ReadUtf8,
+  WriteBytes,
+  WriteUtf8,
+  Stat,
+  List,
+  CreateDirectory
+};
 
 struct State;
 

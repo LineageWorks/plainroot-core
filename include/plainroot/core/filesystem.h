@@ -304,6 +304,12 @@ plainroot_core_fs_async_list_directory_v1(
     const plainroot_core_fs_path_v1 *path,
     plainroot_core_fs_async_completion_fn_v1 completion, void *user_data,
     plainroot_core_fs_async_request **output);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_async_create_directory_v1(
+    plainroot_core_fs_async_executor *executor,
+    const plainroot_core_fs_path_v1 *path,
+    plainroot_core_fs_async_completion_fn_v1 completion, void *user_data,
+    plainroot_core_fs_async_request **output);
 
 /* Set every input/output struct_size to sizeof(the struct). The error output is
  * optional; if supplied, initialize its struct_size. Unknown option flags are
@@ -360,6 +366,13 @@ plainroot_core_fs_stat_v1(const plainroot_core_fs_path_v1 *path,
                           plainroot_core_fs_error_v1 *error);
 PLAINROOT_CORE_API plainroot_core_fs_result_v1
 plainroot_core_fs_create_directories_v1(
+    const plainroot_core_fs_path_v1 *path,
+    plainroot_core_fs_error_v1 *error);
+/* Creates exactly one directory at path, using mode 0777 filtered by the
+ * process umask. Parent directories are not created. An existing entry returns
+ * ALREADY_EXISTS, including when it is already a directory. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_create_directory_v1(
     const plainroot_core_fs_path_v1 *path,
     plainroot_core_fs_error_v1 *error);
 PLAINROOT_CORE_API plainroot_core_fs_result_v1

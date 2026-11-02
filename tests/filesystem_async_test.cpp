@@ -17,13 +17,18 @@
 
 namespace {
 
-enum class Operation { Read, Write, Stat, List };
+enum class Operation { Read, Write, Stat, List, CreateDirectory };
 
 struct CallbackContext {
+  CallbackContext(Operation operation_value, std::thread::id owner_value)
+      : operation(operation_value), owner(owner_value) {}
+
   Operation operation;
   std::thread::id owner;
   int callbacks = 0;
   bool valid = false;
+  std::string path;
+  plainroot_core_fs_result_v1 expected_result = PLAINROOT_CORE_FS_OK;
 };
 
 plainroot_core_fs_path_v1 make_path(const std::string& path) {
@@ -40,8 +45,10 @@ void completed(plainroot_core_fs_async_request* request,
   auto& context = *static_cast<CallbackContext*>(opaque);
   context.callbacks += 1;
   context.valid = std::this_thread::get_id() == context.owner &&
-                  result == PLAINROOT_CORE_FS_OK && native_code == 0;
-  if (!context.valid) return;
+                  result == context.expected_result &&
+                  (result == PLAINROOT_CORE_FS_OK ? native_code == 0
+                                                  : native_code != 0);
+  if (!context.valid || result != PLAINROOT_CORE_FS_OK) return;
 
   if (context.operation == Operation::Read) {
     plainroot_core_fs_buffer* buffer = nullptr;
@@ -66,7 +73,7 @@ void completed(plainroot_core_fs_async_request* request,
                         request, &metadata) == PLAINROOT_CORE_FS_OK &&
                     metadata.kind == PLAINROOT_CORE_FS_ENTRY_REGULAR_FILE &&
                     metadata.size_bytes == 11;
-  } else {
+  } else if (context.operation == Operation::List) {
     plainroot_core_fs_listing* listing = nullptr;
     context.valid = plainroot_core_fs_async_request_take_listing_v1(
                         request, &listing) == PLAINROOT_CORE_FS_OK &&
@@ -84,6 +91,15 @@ void completed(plainroot_core_fs_async_request* request,
     }
     context.valid = context.valid && found_seed;
     plainroot_core_fs_listing_release_v1(listing);
+  } else {
+    plainroot_core_fs_async_request_state_v1 state{};
+    plainroot_core_fs_result_v1 operation_result{};
+    context.valid = plainroot_core_fs_async_request_get_status_v1(
+                        request, &state, &operation_result, nullptr) ==
+                        PLAINROOT_CORE_FS_OK &&
+                    state == PLAINROOT_CORE_FS_ASYNC_COMPLETED &&
+                    operation_result == PLAINROOT_CORE_FS_OK &&
+                    std::filesystem::exists(context.path);
   }
 }
 
@@ -96,8 +112,9 @@ void completed_without_taking(plainroot_core_fs_async_request*,
                   result == PLAINROOT_CORE_FS_OK && native_code == 0;
 }
 
+template <size_t N>
 bool dispatch_until(plainroot_core_fs_async_executor* executor, int expected,
-                    const std::array<CallbackContext, 4>& contexts) {
+                    const std::array<CallbackContext, N>& contexts) {
   const int fd = plainroot_core_fs_async_executor_notification_fd_v1(executor);
   const auto deadline = std::chrono::steady_clock::now() +
                         std::chrono::seconds(5);
@@ -142,11 +159,13 @@ int main() {
     return 3;
 
   const auto owner = std::this_thread::get_id();
-  std::array<CallbackContext, 4> contexts{{
+  std::array<CallbackContext, 6> contexts{{
       {Operation::Read, owner},
       {Operation::Write, owner},
       {Operation::Stat, owner},
       {Operation::List, owner},
+      {Operation::CreateDirectory, owner},
+      {Operation::CreateDirectory, owner},
   }};
   std::vector<plainroot_core_fs_async_request*> requests;
   plainroot_core_fs_async_request* request = nullptr;
@@ -191,6 +210,24 @@ int main() {
   }
   requests.push_back(request);
 
+  std::string mutable_create_path = (directory / "created").string();
+  contexts[4].path = mutable_create_path;
+  plainroot_core_fs_path_v1 create_path = make_path(mutable_create_path);
+  if (plainroot_core_fs_async_create_directory_v1(
+          executor, &create_path, completed, &contexts[4], &request) !=
+      PLAINROOT_CORE_FS_OK)
+    return 37;
+  requests.push_back(request);
+  std::fill(mutable_create_path.begin(), mutable_create_path.end(), 'x');
+
+  contexts[5].path = seed_path;
+  contexts[5].expected_result = PLAINROOT_CORE_FS_ALREADY_EXISTS;
+  if (plainroot_core_fs_async_create_directory_v1(
+          executor, &seed, completed, &contexts[5], &request) !=
+      PLAINROOT_CORE_FS_OK)
+    return 38;
+  requests.push_back(request);
+
   plainroot_core_fs_result_v1 wrong_thread_result = PLAINROOT_CORE_FS_OK;
   std::thread wrong_thread([&] {
     size_t dispatched = 0;
@@ -200,7 +237,7 @@ int main() {
   wrong_thread.join();
   if (wrong_thread_result != PLAINROOT_CORE_FS_WRONG_THREAD) return 8;
 
-  if (!dispatch_until(executor, 4, contexts)) return 9;
+  if (!dispatch_until(executor, 6, contexts)) return 9;
   for (const auto& context : contexts)
     if (context.callbacks != 1 || !context.valid) return 10;
 

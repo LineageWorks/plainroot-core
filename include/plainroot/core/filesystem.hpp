@@ -255,6 +255,19 @@ inline Result create_directories(std::string_view path,
   return result;
 }
 
+inline Result create_directory(std::string_view path,
+                               int32_t* native_error = nullptr) {
+  if (native_error != nullptr) *native_error = 0;
+  plainroot_core_fs_path_v1 native_path{};
+  if (!make_path(path, native_path)) return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  plainroot_core_fs_error_v1 error{};
+  error.struct_size = sizeof(error);
+  const Result result =
+      plainroot_core_fs_create_directory_v1(&native_path, &error);
+  if (native_error != nullptr) *native_error = error.native_code;
+  return result;
+}
+
 inline Result list_directory(std::string_view path,
                              DirectoryListing& output,
                              int32_t* native_error = nullptr) {
