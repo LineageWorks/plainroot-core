@@ -8,11 +8,13 @@
 #include <type_traits>
 #include <utility>
 
+#include <fcntl.h>
 #include <unistd.h>
 
 namespace {
 
 using plainroot::core::stream::Info;
+using plainroot::core::stream::FileVersion;
 using plainroot::core::stream::Reader;
 using plainroot::core::stream::Result;
 using plainroot::core::stream::SeekOrigin;
@@ -54,6 +56,11 @@ int main() {
                  info.size_known() && info.seekable() && info.size_bytes == 5,
              "memory reader info is wrong"))
     return 2;
+  FileVersion unsupported_version;
+  if (!check(reader.file_version(unsupported_version) ==
+                 PLAINROOT_CORE_STREAM_NOT_SUPPORTED,
+             "memory reader unexpectedly reported a file version"))
+    return 23;
 
   std::array<std::byte, 16> output{};
   size_t bytes_read = 99;
@@ -135,6 +142,15 @@ int main() {
     unlink(path_template);
     return 16;
   }
+  FileVersion opened_version;
+  if (!check(file_reader.file_version(opened_version) ==
+                 PLAINROOT_CORE_STREAM_OK &&
+                 opened_version.size_bytes == sizeof(file_contents) - 1 &&
+                 opened_version.file_id != 0,
+             "file reader did not report its opened file version")) {
+    unlink(path_template);
+    return 24;
+  }
   output.fill(std::byte{});
   if (!check(file_reader.read(output, bytes_read) == PLAINROOT_CORE_STREAM_OK &&
                  bytes_read == sizeof(file_contents) - 1 &&
@@ -162,6 +178,30 @@ int main() {
              "C++ file reader position after seek is wrong")) {
     unlink(path_template);
     return 20;
+  }
+
+  const int external_fd = open(path_template, O_WRONLY | O_CLOEXEC);
+  constexpr char changed_contents[] = "Stream file";
+  if (!check(external_fd >= 0 &&
+                 pwrite(external_fd, changed_contents,
+                        sizeof(changed_contents) - 1, 0) ==
+                     static_cast<ssize_t>(sizeof(changed_contents) - 1) &&
+                 close(external_fd) == 0,
+             "could not modify the opened file in place")) {
+    if (external_fd >= 0) close(external_fd);
+    unlink(path_template);
+    return 25;
+  }
+  FileVersion changed_version;
+  if (!check(file_reader.file_version(changed_version) ==
+                 PLAINROOT_CORE_STREAM_OK &&
+                 changed_version.device == opened_version.device &&
+                 changed_version.file_id == opened_version.file_id &&
+                 changed_version.size_bytes == opened_version.size_bytes &&
+                 changed_version != opened_version,
+             "file version did not notice an in-place edit")) {
+    unlink(path_template);
+    return 26;
   }
 
   const std::string missing_path = std::string(path_template) + ".missing";

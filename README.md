@@ -61,6 +61,13 @@ sink. Its first planned large-document consumer is the editor prototype; the
 editor's existing 64 MiB limit remains until its source model, virtual UI, and
 workload profile are validated.
 
+Core 0.10.0 adds a file-reader version stamp with device and file identity,
+size, and nanosecond modification/change times. It lets file-backed consumers
+detect ordinary in-place edits and path replacement before committing a
+streamed save. The stamp is best-effort metadata, not a content digest or an
+atomic compare-and-replace guarantee; callers must still document the race
+between checking and replacing a path.
+
 Core 0.7.0 adds lexical path operations and filesystem-backed predicates.
 `normalize()` and `absolute()` are lexical: they do not access the target or
 resolve symlinks. `resolve()` expands a leading `~`, `~/`, or `~./`, then

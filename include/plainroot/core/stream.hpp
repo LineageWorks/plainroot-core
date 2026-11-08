@@ -32,6 +32,18 @@ struct Info {
   }
 };
 
+struct FileVersion {
+  uint64_t device = 0;
+  uint64_t file_id = 0;
+  uint64_t size_bytes = 0;
+  int64_t modified_unix_seconds = 0;
+  uint32_t modified_nanoseconds = 0;
+  int64_t changed_unix_seconds = 0;
+  uint32_t changed_nanoseconds = 0;
+
+  bool operator==(const FileVersion&) const = default;
+};
+
 class Reader final {
  public:
   Reader() = default;
@@ -99,6 +111,27 @@ class Reader final {
         handle_, &value, native_error);
     if (result == PLAINROOT_CORE_STREAM_OK)
       output = {value.capabilities, value.size_bytes};
+    return result;
+  }
+
+  Result file_version(FileVersion& output,
+                      int32_t* native_error = nullptr) const {
+    if (native_error != nullptr) *native_error = 0;
+    if (handle_ == nullptr) return PLAINROOT_CORE_STREAM_INVALID_ARGUMENT;
+    plainroot_core_stream_file_version_v1 value{};
+    value.struct_size = sizeof(value);
+    const Result result =
+        plainroot_core_stream_reader_get_file_version_v1(
+            handle_, &value, native_error);
+    if (result == PLAINROOT_CORE_STREAM_OK) {
+      output = {value.device,
+                value.file_id,
+                value.size_bytes,
+                value.modified_unix_seconds,
+                value.modified_nanoseconds,
+                value.changed_unix_seconds,
+                value.changed_nanoseconds};
+    }
     return result;
   }
 

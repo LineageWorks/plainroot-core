@@ -37,6 +37,21 @@ typedef struct plainroot_core_stream_info_v1 {
   uint64_t size_bytes;
 } plainroot_core_stream_info_v1;
 
+/* Best-effort version stamp for a regular file reader's opened object. Device
+ * and file_id identify the opened inode on POSIX filesystems; size and
+ * nanosecond timestamps detect ordinary in-place edits. This is not a
+ * cryptographic content digest or a filesystem transaction token. */
+typedef struct plainroot_core_stream_file_version_v1 {
+  uint32_t struct_size;
+  uint64_t device;
+  uint64_t file_id;
+  uint64_t size_bytes;
+  int64_t modified_unix_seconds;
+  uint32_t modified_nanoseconds;
+  int64_t changed_unix_seconds;
+  uint32_t changed_nanoseconds;
+} plainroot_core_stream_file_version_v1;
+
 typedef enum plainroot_core_stream_seek_origin_v1 {
   PLAINROOT_CORE_STREAM_SEEK_BEGIN = 0,
   PLAINROOT_CORE_STREAM_SEEK_CURRENT = 1,
@@ -73,6 +88,14 @@ PLAINROOT_CORE_API plainroot_core_stream_result_v1
 plainroot_core_stream_reader_get_info_v1(
     const plainroot_core_stream_reader *reader,
     plainroot_core_stream_info_v1 *output, int32_t *native_error);
+
+/* Returns a best-effort stamp for the file object held by reader. Memory
+ * readers return NOT_SUPPORTED. The handle's operations remain serialized by
+ * its owner. */
+PLAINROOT_CORE_API plainroot_core_stream_result_v1
+plainroot_core_stream_reader_get_file_version_v1(
+    const plainroot_core_stream_reader *reader,
+    plainroot_core_stream_file_version_v1 *output, int32_t *native_error);
 
 PLAINROOT_CORE_API plainroot_core_stream_result_v1
 plainroot_core_stream_reader_tell_v1(

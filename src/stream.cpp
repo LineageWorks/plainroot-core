@@ -241,6 +241,39 @@ plainroot_core_stream_reader_get_info_v1(
 }
 
 extern "C" plainroot_core_stream_result_v1
+plainroot_core_stream_reader_get_file_version_v1(
+    const plainroot_core_stream_reader* reader,
+    plainroot_core_stream_file_version_v1* output, int32_t* native_error) {
+  if (native_error != nullptr) *native_error = 0;
+  if (reader == nullptr || output == nullptr ||
+      output->struct_size < sizeof(*output))
+    return PLAINROOT_CORE_STREAM_INVALID_ARGUMENT;
+  if (reader->kind != plainroot_core_stream_reader::Kind::File)
+    return PLAINROOT_CORE_STREAM_NOT_SUPPORTED;
+
+  struct stat metadata {};
+  if (fstat(reader->file_descriptor, &metadata) != 0) {
+    const int failure = errno;
+    set_native_error(native_error, failure);
+    return result_from_errno(failure);
+  }
+  if (metadata.st_size < 0)
+    return PLAINROOT_CORE_STREAM_IO_ERROR;
+
+  output->struct_size = sizeof(*output);
+  output->device = static_cast<uint64_t>(metadata.st_dev);
+  output->file_id = static_cast<uint64_t>(metadata.st_ino);
+  output->size_bytes = static_cast<uint64_t>(metadata.st_size);
+  output->modified_unix_seconds = metadata.st_mtim.tv_sec;
+  output->modified_nanoseconds =
+      static_cast<uint32_t>(metadata.st_mtim.tv_nsec);
+  output->changed_unix_seconds = metadata.st_ctim.tv_sec;
+  output->changed_nanoseconds =
+      static_cast<uint32_t>(metadata.st_ctim.tv_nsec);
+  return PLAINROOT_CORE_STREAM_OK;
+}
+
+extern "C" plainroot_core_stream_result_v1
 plainroot_core_stream_reader_tell_v1(
     const plainroot_core_stream_reader* reader, uint64_t* position,
     int32_t* native_error) {

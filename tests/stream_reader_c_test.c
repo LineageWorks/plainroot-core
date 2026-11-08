@@ -57,6 +57,13 @@ int main(void) {
         (info.capabilities & PLAINROOT_CORE_STREAM_CAPABILITY_SIZE_KNOWN) &&
         (info.capabilities & PLAINROOT_CORE_STREAM_CAPABILITY_SEEKABLE),
         "empty reader capabilities or size are wrong");
+  {
+    plainroot_core_stream_file_version_v1 version = {0};
+    version.struct_size = sizeof(version);
+    CHECK(plainroot_core_stream_reader_get_file_version_v1(
+              reader, &version, NULL) == PLAINROOT_CORE_STREAM_NOT_SUPPORTED,
+          "memory reader unexpectedly reported a file version");
+  }
   CHECK(plainroot_core_stream_reader_tell_v1(reader, &position, NULL) ==
             PLAINROOT_CORE_STREAM_OK &&
         position == 0,
@@ -138,6 +145,8 @@ int main(void) {
     const size_t chunk_size = 4093;
     size_t total_read = 0;
     int fd = -1;
+    plainroot_core_stream_file_version_v1 opened_version = {0};
+    plainroot_core_stream_file_version_v1 changed_version = {0};
 
     CHECK(directory != NULL, "could not create temporary directory");
     CHECK(snprintf(file_path, sizeof(file_path), "%s/data-XXXXXX", directory) > 0,
@@ -165,6 +174,12 @@ int main(void) {
           (info.capabilities & PLAINROOT_CORE_STREAM_CAPABILITY_SIZE_KNOWN) &&
           (info.capabilities & PLAINROOT_CORE_STREAM_CAPABILITY_SEEKABLE),
           "file reader info is wrong");
+    opened_version.struct_size = sizeof(opened_version);
+    CHECK(plainroot_core_stream_reader_get_file_version_v1(
+              reader, &opened_version, NULL) == PLAINROOT_CORE_STREAM_OK &&
+          opened_version.size_bytes == payload_size &&
+          opened_version.file_id != 0,
+          "file reader did not report its opened file version");
     while (total_read < payload_size) {
       const size_t capacity = payload_size - total_read < chunk_size
                                   ? payload_size - total_read
@@ -198,6 +213,24 @@ int main(void) {
           bytes_read == 7 &&
           memcmp(scratch, payload + payload_size - 7, 7) == 0,
           "file tail read after seeking is wrong");
+    fd = open(file_path, O_WRONLY | O_CLOEXEC);
+    CHECK(fd >= 0 && write(fd, "Z", 1) == 1 && close(fd) == 0,
+          "could not modify the opened file in place");
+    changed_version.struct_size = sizeof(changed_version);
+    CHECK(plainroot_core_stream_reader_get_file_version_v1(
+              reader, &changed_version, NULL) == PLAINROOT_CORE_STREAM_OK &&
+          changed_version.device == opened_version.device &&
+          changed_version.file_id == opened_version.file_id &&
+          changed_version.size_bytes == opened_version.size_bytes &&
+          (changed_version.modified_unix_seconds !=
+               opened_version.modified_unix_seconds ||
+           changed_version.modified_nanoseconds !=
+               opened_version.modified_nanoseconds ||
+           changed_version.changed_unix_seconds !=
+               opened_version.changed_unix_seconds ||
+           changed_version.changed_nanoseconds !=
+               opened_version.changed_nanoseconds),
+          "file version did not notice an in-place edit");
     plainroot_core_stream_reader_release_v1(reader);
     reader = NULL;
 

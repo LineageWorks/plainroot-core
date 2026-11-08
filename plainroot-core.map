@@ -46,3 +46,8 @@ PLAINROOT_CORE_0.9 {
   global:
     plainroot_core_fs_atomic_writer_*;
 } PLAINROOT_CORE_0.8;
+
+PLAINROOT_CORE_0.10 {
+  global:
+    plainroot_core_stream_reader_get_file_version_*;
+} PLAINROOT_CORE_0.9;
