@@ -37,6 +37,8 @@ The C++ asynchronous filesystem wrapper is
 `<plainroot/core/filesystem_async.hpp>`, and the watcher wrapper is
 `<plainroot/core/filesystem_watch.hpp>`. The streaming reader uses
 `<plainroot/core/stream.h>` from C and `<plainroot/core/stream.hpp>` from C++.
+Incremental atomic file writes use the C API in `filesystem.h` or the
+move-only `<plainroot/core/filesystem_atomic_writer.hpp>` wrapper.
 
 ## Filesystem API
 
@@ -48,6 +50,16 @@ path bytes rather than assuming filenames are UTF-8. Text operations validate
 UTF-8 but preserve the original bytes, including line endings, BOMs, and
 embedded NULs. Whole-file reads are capped at 64 MiB by default; callers can
 choose a different explicit limit.
+
+Core 0.9.0 adds a synchronous incremental atomic writer. Callers append bounded
+byte spans to a private same-directory temporary file and explicitly commit or
+abort the replacement. No complete output buffer is retained by the API. The
+writer shares whole-file write permissions, symlink, and optional durable
+commit semantics; releasing an uncommitted writer aborts it. This is a
+filesystem-specific atomic replacement API, not a seekable or generic network
+sink. Its first planned large-document consumer is the editor prototype; the
+editor's existing 64 MiB limit remains until its source model, virtual UI, and
+workload profile are validated.
 
 Core 0.7.0 adds lexical path operations and filesystem-backed predicates.
 `normalize()` and `absolute()` are lexical: they do not access the target or

@@ -41,3 +41,8 @@ PLAINROOT_CORE_0.8 {
   global:
     plainroot_core_fs_create_directory_*;
 } PLAINROOT_CORE_0.7;
+
+PLAINROOT_CORE_0.9 {
+  global:
+    plainroot_core_fs_atomic_writer_*;
+} PLAINROOT_CORE_0.8;

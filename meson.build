@@ -1,7 +1,7 @@
 project(
   'plainroot-core',
   ['c', 'cpp'],
-  version: '0.8.0',
+  version: '0.9.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -26,6 +26,7 @@ core_library = library(
   'src/log_spdlog.cpp',
   'src/datetime.cpp',
   'src/filesystem_io.cpp',
+  'src/filesystem_transaction.cpp',
   'src/filesystem_directory.cpp',
   'src/filesystem_async.cpp',
   'src/filesystem_async_requests.cpp',
@@ -49,6 +50,7 @@ install_headers(
   'include/plainroot/core/export.h',
   'include/plainroot/core/filesystem.h',
   'include/plainroot/core/filesystem.hpp',
+  'include/plainroot/core/filesystem_atomic_writer.hpp',
   'include/plainroot/core/path.h',
   'include/plainroot/core/path.hpp',
   'include/plainroot/core/filesystem_async.hpp',
@@ -184,11 +186,21 @@ filesystem_sync_fault_test = executable(
   'plainroot-core-filesystem-sync-fault-test',
   'tests/filesystem_sync_fault_test.cpp',
   'src/filesystem_io.cpp',
+  'src/filesystem_transaction.cpp',
   include_directories: include_directories('include', 'src'),
   install: false,
 )
 test('synchronous filesystem write fault handling',
      filesystem_sync_fault_test)
+
+filesystem_atomic_writer_test = executable(
+  'plainroot-core-filesystem-atomic-writer-test',
+  'tests/filesystem_atomic_writer_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include', 'src', 'tests'),
+  install: false,
+)
+test('incremental atomic filesystem writer', filesystem_atomic_writer_test)
 
 filesystem_watch_test = executable(
   'plainroot-core-filesystem-watch-test',

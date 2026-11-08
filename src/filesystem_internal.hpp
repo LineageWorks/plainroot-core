@@ -135,6 +135,11 @@ plainroot_core_fs_result_v1 write_file_controlled(
     const plainroot_core_fs_write_options_v1 *options,
     plainroot_core_fs_error_v1 *error, bool require_utf8,
     const OperationControl *control);
+plainroot_core_fs_result_v1 write_file_transaction_controlled(
+    const plainroot_core_fs_path_v1 *path, const void *data, size_t size,
+    const plainroot_core_fs_write_options_v1 *options,
+    plainroot_core_fs_error_v1 *error, bool require_utf8,
+    const OperationControl *control);
 plainroot_core_fs_result_v1 list_directory_controlled(
     const plainroot_core_fs_path_v1 *path,
     plainroot_core_fs_listing **output, plainroot_core_fs_error_v1 *error,

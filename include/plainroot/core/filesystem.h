@@ -122,6 +122,8 @@ typedef struct plainroot_core_fs_entry_v1 {
 
 typedef struct plainroot_core_fs_buffer plainroot_core_fs_buffer;
 typedef struct plainroot_core_fs_listing plainroot_core_fs_listing;
+typedef struct plainroot_core_fs_atomic_writer
+    plainroot_core_fs_atomic_writer;
 typedef struct plainroot_core_fs_async_executor
     plainroot_core_fs_async_executor;
 typedef struct plainroot_core_fs_async_request plainroot_core_fs_async_request;
@@ -352,6 +354,37 @@ plainroot_core_fs_write_utf8_v1(
     const plainroot_core_fs_path_v1 *path, const char *text, size_t size,
     const plainroot_core_fs_write_options_v1 *options,
     plainroot_core_fs_error_v1 *error);
+
+/* Incremental atomic writer. Writes append bytes to a private temporary file
+ * beside the destination. commit atomically replaces the destination using
+ * the same symlink, permission, and durability rules as write_bytes. A failed
+ * write aborts the transaction. Release automatically aborts an uncommitted
+ * transaction. Calls on one writer must be serialized by its owner. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_atomic_writer_open_v1(
+    const plainroot_core_fs_path_v1 *path,
+    const plainroot_core_fs_write_options_v1 *options,
+    plainroot_core_fs_atomic_writer **output,
+    plainroot_core_fs_error_v1 *error);
+/* bytes_written reports the prefix appended by this call, including when an
+ * I/O error occurs. An I/O failure aborts and consumes the transaction;
+ * invalid arguments leave it open. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_atomic_writer_write_v1(
+    plainroot_core_fs_atomic_writer *writer, const void *data, size_t size,
+    size_t *bytes_written, plainroot_core_fs_error_v1 *error);
+PLAINROOT_CORE_API uint64_t plainroot_core_fs_atomic_writer_size_v1(
+    const plainroot_core_fs_atomic_writer *writer);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_atomic_writer_commit_v1(
+    plainroot_core_fs_atomic_writer *writer,
+    plainroot_core_fs_error_v1 *error);
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_atomic_writer_abort_v1(
+    plainroot_core_fs_atomic_writer *writer,
+    plainroot_core_fs_error_v1 *error);
+PLAINROOT_CORE_API void plainroot_core_fs_atomic_writer_release_v1(
+    plainroot_core_fs_atomic_writer *writer);
 
 /* Metadata lookup does not follow symlinks unless requested. Directory listing
  * is nonrecursive, excludes dot entries, preserves native filename bytes, and
