@@ -108,6 +108,41 @@ bool test_abort_and_raii_cleanup(const fs::path &root) {
                      "RAII release left a temporary file");
 }
 
+bool test_no_replace_commit_preserves_racing_destination(const fs::path &root) {
+  const auto target = root / "no-replace.txt";
+  api::WriteOptions options{};
+  options.flags = PLAINROOT_CORE_FS_WRITE_NO_REPLACE;
+
+  api::AtomicWriter writer;
+  if (!test::check(writer.open(target.native(), options) ==
+                       PLAINROOT_CORE_FS_OK,
+                   "could not open no-replace writer for an absent path") ||
+      !test::check(writer.write("writer contents") == PLAINROOT_CORE_FS_OK,
+                   "could not append no-replace contents"))
+    return false;
+
+  {
+    std::ofstream external(target, std::ios::binary | std::ios::trunc);
+    external << "external contents";
+    if (!test::check(static_cast<bool>(external),
+                     "could not create the racing destination"))
+      return false;
+  }
+
+  if (!test::check(writer.commit() == PLAINROOT_CORE_FS_ALREADY_EXISTS,
+                   "no-replace commit replaced a racing destination") ||
+      !test::check(file_equals(target, "external contents"),
+                   "no-replace commit changed external destination bytes") ||
+      !test::check(no_temporary_files(root),
+                   "racing no-replace commit left a temporary file"))
+    return false;
+
+  api::AtomicWriter second_writer;
+  return test::check(second_writer.open(target.native(), options) ==
+                         PLAINROOT_CORE_FS_ALREADY_EXISTS,
+                     "no-replace open accepted an existing destination");
+}
+
 bool test_symlink_policy(const fs::path &root) {
   const auto target = root / "link-target";
   const auto referent = root / "referent";
@@ -184,7 +219,9 @@ int main() {
     return 1;
   if (!test_chunked_commit_preserves_mode(temporary.path())) return 2;
   if (!test_abort_and_raii_cleanup(temporary.path())) return 3;
-  if (!test_symlink_policy(temporary.path())) return 4;
-  if (!test_output_beyond_whole_file_limit(temporary.path())) return 5;
+  if (!test_no_replace_commit_preserves_racing_destination(temporary.path()))
+    return 4;
+  if (!test_symlink_policy(temporary.path())) return 5;
+  if (!test_output_beyond_whole_file_limit(temporary.path())) return 6;
   return 0;
 }

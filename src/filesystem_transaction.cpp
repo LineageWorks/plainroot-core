@@ -11,8 +11,10 @@
 #include <utility>
 
 #include <fcntl.h>
+#include <linux/fs.h>
 #include <sys/random.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 
 namespace {
@@ -42,7 +44,8 @@ bool valid_options(const plainroot_core_fs_write_options_v1 *options) {
       PLAINROOT_CORE_FS_WRITE_CREATE_PARENTS |
       PLAINROOT_CORE_FS_WRITE_PRESERVE_PERMISSIONS |
       PLAINROOT_CORE_FS_WRITE_DURABLE |
-      PLAINROOT_CORE_FS_WRITE_REPLACE_SYMLINK;
+      PLAINROOT_CORE_FS_WRITE_REPLACE_SYMLINK |
+      PLAINROOT_CORE_FS_WRITE_NO_REPLACE;
   return options != nullptr && valid_size(options->struct_size, sizeof(*options)) &&
          (options->flags & ~known_flags) == 0 &&
          (options->file_mode & ~0777u) == 0;
@@ -123,6 +126,8 @@ class AtomicFileTransaction {
         if (S_ISDIR(existing.st_mode)) return PLAINROOT_CORE_FS_IS_DIRECTORY;
         if (!S_ISREG(existing.st_mode) && !S_ISLNK(existing.st_mode))
           return PLAINROOT_CORE_FS_NOT_SUPPORTED;
+        if ((options->flags & PLAINROOT_CORE_FS_WRITE_NO_REPLACE) != 0)
+          return PLAINROOT_CORE_FS_ALREADY_EXISTS;
       } else if (errno != ENOENT) {
         return fail_errno(error, errno);
       }
@@ -135,6 +140,8 @@ class AtomicFileTransaction {
                         ? static_cast<mode_t>(0600)
                         : static_cast<mode_t>(options->file_mode);
       durable_ = (options->flags & PLAINROOT_CORE_FS_WRITE_DURABLE) != 0;
+      no_replace_ =
+          (options->flags & PLAINROOT_CORE_FS_WRITE_NO_REPLACE) != 0;
       for (unsigned attempt = 0; attempt != 16; ++attempt) {
         if (!make_temporary_name(temporary_))
           return fail_errno(error, errno == 0 ? EIO : errno);
@@ -242,9 +249,30 @@ class AtomicFileTransaction {
       control->test_commit_checkpoint(control->test_checkpoint_user_data,
                                       TestCommitCheckpoint::EnteredCommit);
 
-    if (renameat(directory_.get(), temporary_.c_str(), directory_.get(),
-                 basename_.c_str()) != 0)
+    if (no_replace_) {
+#if defined(SYS_renameat2) && defined(RENAME_NOREPLACE)
+      if (syscall(SYS_renameat2, directory_.get(), temporary_.c_str(),
+                  directory_.get(), basename_.c_str(), RENAME_NOREPLACE) != 0) {
+        const int failure = errno;
+        if (failure == ENOSYS || failure == EINVAL
+#ifdef EOPNOTSUPP
+            || failure == EOPNOTSUPP
+#endif
+        ) {
+          set_error(error, failure);
+          state_ = State::Failed;
+          cleanup();
+          return PLAINROOT_CORE_FS_NOT_SUPPORTED;
+        }
+        return fail_and_cleanup(error, failure);
+      }
+#else
+      return fail_and_cleanup(error, ENOTSUP);
+#endif
+    } else if (renameat(directory_.get(), temporary_.c_str(), directory_.get(),
+                        basename_.c_str()) != 0) {
       return fail_and_cleanup(error, errno);
+    }
     temporary_exists_ = false;
     state_ = State::Committed;
 
@@ -319,6 +347,7 @@ class AtomicFileTransaction {
   State state_ = State::New;
   bool preserve_permissions_ = false;
   bool durable_ = false;
+  bool no_replace_ = false;
   bool temporary_exists_ = false;
   bool cleanup_attempted_ = false;
 };

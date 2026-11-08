@@ -64,9 +64,11 @@ workload profile are validated.
 Core 0.10.0 adds a file-reader version stamp with device and file identity,
 size, and nanosecond modification/change times. It lets file-backed consumers
 detect ordinary in-place edits and path replacement before committing a
-streamed save. The stamp is best-effort metadata, not a content digest or an
-atomic compare-and-replace guarantee; callers must still document the race
-between checking and replacing a path.
+streamed save. Core 0.11.0 adds an atomic no-replace commit option for paths
+that were absent when a save began. It prevents a file created during the save
+from being overwritten. The version stamp remains best-effort metadata, not a
+content digest or an atomic compare-and-replace guarantee for an existing
+destination; that check/replace race remains for explicit overwrites.
 
 Core 0.7.0 adds lexical path operations and filesystem-backed predicates.
 `normalize()` and `absolute()` are lexical: they do not access the target or

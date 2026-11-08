@@ -89,6 +89,8 @@ enum {
   PLAINROOT_CORE_FS_WRITE_DURABLE = 1u << 2,
   /* Replaces a final symlink entry itself; it never follows the link. */
   PLAINROOT_CORE_FS_WRITE_REPLACE_SYMLINK = 1u << 3,
+  /* Atomically installs a new file only when the final path is absent. */
+  PLAINROOT_CORE_FS_WRITE_NO_REPLACE = 1u << 4,
 };
 
 typedef struct plainroot_core_fs_write_options_v1 {
@@ -343,7 +345,9 @@ PLAINROOT_CORE_API void plainroot_core_fs_buffer_release_v1(
  * by default an observed final symlink is rejected. Without DURABLE, rename
  * gives atomic visibility but not crash durability. PRESERVE_PERMISSIONS keeps
  * the existing regular file's permission bits; otherwise file_mode applies.
- * DURABLE syncs file data before rename and the parent directory afterward. */
+ * NO_REPLACE atomically creates only an absent destination and returns
+ * ALREADY_EXISTS if another writer creates it first. DURABLE syncs file data
+ * before commit and the parent directory afterward. */
 PLAINROOT_CORE_API plainroot_core_fs_result_v1
 plainroot_core_fs_write_bytes_v1(
     const plainroot_core_fs_path_v1 *path, const void *data, size_t size,
@@ -357,9 +361,12 @@ plainroot_core_fs_write_utf8_v1(
 
 /* Incremental atomic writer. Writes append bytes to a private temporary file
  * beside the destination. commit atomically replaces the destination using
- * the same symlink, permission, and durability rules as write_bytes. A failed
- * write aborts the transaction. Release automatically aborts an uncommitted
- * transaction. Calls on one writer must be serialized by its owner. */
+ * the same symlink, permission, and durability rules as write_bytes. With
+ * WRITE_NO_REPLACE, commit atomically installs the file only if the final path
+ * is absent; a destination created during the write is preserved and returns
+ * ALREADY_EXISTS. A failed write aborts the transaction. Release automatically
+ * aborts an uncommitted transaction. Calls on one writer must be serialized by
+ * its owner. */
 PLAINROOT_CORE_API plainroot_core_fs_result_v1
 plainroot_core_fs_atomic_writer_open_v1(
     const plainroot_core_fs_path_v1 *path,
