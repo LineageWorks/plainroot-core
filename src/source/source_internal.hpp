@@ -17,6 +17,9 @@ struct Sink {
   }
 };
 
+plainroot_source_result_v1 lex(plainroot_source_language_v1 mode,
+                              std::string_view text, Sink sink);
+
 #ifdef PLAINROOT_SOURCE_TREE_SITTER_CPP
 /* A canceled walk must never be followed by a second token sequence. */
 enum class ParseResult { complete, canceled, unavailable };

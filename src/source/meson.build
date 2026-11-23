@@ -1,5 +1,5 @@
 source_includes = include_directories('../../include')
-source_files = files('language.cpp', 'highlight.cpp')
+source_files = files('language.cpp', 'highlight.cpp', 'indent.cpp')
 source_dependencies = []
 source_cpp_args = []
 
@@ -17,7 +17,7 @@ source_library = library(
   dependencies: source_dependencies,
   cpp_args: source_cpp_args + ['-fvisibility-inlines-hidden'],
   gnu_symbol_visibility: 'hidden',
-  version: '0.1.0',
+  version: '0.1.1',
   soversion: '0',
   install: true,
 )
@@ -26,7 +26,7 @@ pkg.generate(
   source_library,
   name: 'plainroot-source',
   description: 'Plainroot source language detection and semantic token ranges',
-  version: '0.1.0',
+  version: '0.1.1',
 )
 source_test = executable(
   'plainroot-source-language-test', '../../tests/source_language_test.c',

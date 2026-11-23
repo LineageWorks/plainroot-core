@@ -54,6 +54,11 @@ Make, and CMake. The `plainroot_source_supports_highlighting_v1` query tells
 consumers which detected modes have highlighting. Detection treats lowercase
 `.c` as C and `.C` or ambiguous `.h` as C++.
 
+`plainroot_source_indent_after_v1` returns the leading whitespace and one
+optional extra indentation level for a C, C++, or Meson logical line prefix.
+The caller chooses the width of an extra level. The rule ignores delimiters
+inside quoted strings or comments on the supplied line.
+
 Meson enables the C++ grammar when pkg-config finds both Tree-sitter 0.25 or
 newer and tree-sitter-cpp 0.23 or newer. The C++ analyzer uses the first-party
 lexical scanner when the optional grammar is unavailable, parsing times out, or

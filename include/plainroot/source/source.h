@@ -85,6 +85,20 @@ PLAINROOT_SOURCE_API plainroot_source_result_v1 plainroot_source_highlight_v1(
     plainroot_source_language_v1 language, const char *source, size_t size,
     plainroot_source_token_sink_v1 sink, void *user_data);
 
+typedef struct plainroot_source_indent_v1 {
+  uint32_t struct_size;
+  uint32_t extra_level;
+  size_t prefix_bytes;
+} plainroot_source_indent_v1;
+
+/* Recommend indentation for a newline after the supplied logical line prefix.
+ * The maximum input is 16 KiB. The result preserves leading spaces and tabs
+ * and may request one extra level. Callers choose the width of that level.
+ * Unsupported languages return a zero-width recommendation. */
+PLAINROOT_SOURCE_API plainroot_source_result_v1 plainroot_source_indent_after_v1(
+    plainroot_source_language_v1 language, const char *line, size_t size,
+    plainroot_source_indent_v1 *indent);
+
 #ifdef __cplusplus
 }
 #endif

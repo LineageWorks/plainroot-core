@@ -86,6 +86,25 @@ int main(void) {
   CHECK(contains(&meson_tokens, meson, "version", PLAINROOT_SOURCE_PROPERTY));
   CHECK(contains(&meson_tokens, meson, "'demo'", PLAINROOT_SOURCE_STRING));
   CHECK(contains(&meson_tokens, meson, "# détail", PLAINROOT_SOURCE_COMMENT));
+  const struct {
+    plainroot_source_language_v1 language;
+    const char *line;
+    size_t prefix;
+    uint32_t extra;
+  } indents[] = {
+    {PLAINROOT_SOURCE_C, "  if (ready) { // }", 2, 1},
+    {PLAINROOT_SOURCE_CPP, "\treturn R\"({)\";", 1, 0},
+    {PLAINROOT_SOURCE_CPP, "    } else {", 4, 1},
+    {PLAINROOT_SOURCE_MESON, "  foreach thing : things", 2, 1},
+    {PLAINROOT_SOURCE_MESON, "  value = ['(']", 2, 0},
+    {PLAINROOT_SOURCE_TEXT, "  plain {", 0, 0},
+  };
+  for (size_t i = 0; i < sizeof(indents) / sizeof(indents[0]); ++i) {
+    plainroot_source_indent_v1 indent = {sizeof(indent), 0, 0};
+    CHECK(plainroot_source_indent_after_v1(indents[i].language, indents[i].line,
+                                      strlen(indents[i].line), &indent) == PLAINROOT_SOURCE_OK);
+    CHECK(indent.prefix_bytes == indents[i].prefix && indent.extra_level == indents[i].extra);
+  }
   CHECK(plainroot_source_highlight_v1(PLAINROOT_SOURCE_CPP, cpp,
                                     PLAINROOT_SOURCE_MAX_HIGHLIGHT_BYTES + 1U, stop, NULL) ==
         PLAINROOT_SOURCE_TOO_LARGE);
