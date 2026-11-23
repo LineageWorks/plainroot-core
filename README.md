@@ -40,6 +40,33 @@ The C++ asynchronous filesystem wrapper is
 Incremental atomic file writes use the C API in `filesystem.h` or the
 move-only `<plainroot/core/filesystem_atomic_writer.hpp>` wrapper.
 
+## Source languages
+
+The `plainroot-source` library and pkg-config module provide filename, label,
+and shebang detection and semantic syntax ranges through
+`<plainroot/source/source.h>`. Consumers receive ordered UTF-8 byte ranges
+independent of editor widgets and colors. The synchronous analyzer accepts up to
+1 MiB per call, and consumers can stop the token stream from the callback.
+
+C, C++, and Meson currently provide highlighting. Detection also recognizes
+Bash, Python, Lua, Just, CSS, Markdown, JSON, GLSL, XML, YAML, gettext, INI,
+Make, and CMake. The `plainroot_source_supports_highlighting_v1` query tells
+consumers which detected modes have highlighting. Detection treats lowercase
+`.c` as C and `.C` or ambiguous `.h` as C++.
+
+Meson enables the C++ grammar when pkg-config finds both Tree-sitter 0.25 or
+newer and tree-sitter-cpp 0.23 or newer. The C++ analyzer uses the first-party
+lexical scanner when the optional grammar is unavailable, parsing times out, or
+the tree contains syntax errors. C and Meson use first-party lexers. The
+optional runtime and grammar are MIT-licensed. The qualification fixture passed
+with the lexer and with Tree-sitter 0.26.3 and tree-sitter-cpp 0.23.4.
+[Tree-sitter](https://github.com/tree-sitter/tree-sitter)
+[C++ grammar](https://github.com/tree-sitter/tree-sitter-cpp/tree/v0.23.4)
+
+```sh
+meson test -C builddir --print-errorlogs 'Source language recognition and UTF-8 highlighting'
+```
+
 ## Filesystem API
 
 The filesystem API is a focused shared utility for owned file buffers, safe
