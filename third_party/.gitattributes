@@ -1,0 +1,2 @@
+lexilla/lexers/LexHTML.cxx whitespace=-space-before-tab
+lexilla/lexlib/WordList.cxx whitespace=-blank-at-eof

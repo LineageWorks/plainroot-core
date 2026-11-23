@@ -37,7 +37,8 @@ constexpr Alias aliases[]{
     {"yml", PLAINROOT_SOURCE_YAML}, {"po", PLAINROOT_SOURCE_GETTEXT},
     {"pot", PLAINROOT_SOURCE_GETTEXT}, {"desktop", PLAINROOT_SOURCE_INI},
     {"service", PLAINROOT_SOURCE_INI}, {"socket", PLAINROOT_SOURCE_INI},
-    {"timer", PLAINROOT_SOURCE_INI}, {"mk", PLAINROOT_SOURCE_MAKE},
+    {"timer", PLAINROOT_SOURCE_INI}, {"mount", PLAINROOT_SOURCE_INI},
+    {"target", PLAINROOT_SOURCE_INI}, {"path", PLAINROOT_SOURCE_INI}, {"mk", PLAINROOT_SOURCE_MAKE},
     {"vert", PLAINROOT_SOURCE_GLSL}, {"frag", PLAINROOT_SOURCE_GLSL},
     {"comp", PLAINROOT_SOURCE_GLSL}, {"geom", PLAINROOT_SOURCE_GLSL},
     {"tesc", PLAINROOT_SOURCE_GLSL}, {"tese", PLAINROOT_SOURCE_GLSL},
@@ -98,6 +99,12 @@ extern "C" plainroot_source_language_v1 plainroot_source_detect_language_v1(
     const auto language = from_alias(extension);
     if (language != PLAINROOT_SOURCE_TEXT) return language;
   }
+  if (dot != base.npos && equal_ascii(base.substr(dot + 1), "in")) {
+    const auto target = base.substr(0, dot);
+    const auto target_dot = target.rfind('.');
+    if (target_dot != target.npos && from_alias(target.substr(target_dot + 1)) == PLAINROOT_SOURCE_INI)
+      return PLAINROOT_SOURCE_INI;
+  }
   return source ? shebang(std::string_view(source, source_size)) : PLAINROOT_SOURCE_TEXT;
 }
 
@@ -108,5 +115,6 @@ extern "C" const char* plainroot_source_language_id_v1(plainroot_source_language
 
 extern "C" int plainroot_source_supports_highlighting_v1(plainroot_source_language_v1 language) {
   return language == PLAINROOT_SOURCE_C || language == PLAINROOT_SOURCE_CPP ||
-         language == PLAINROOT_SOURCE_MESON;
+         language == PLAINROOT_SOURCE_MESON || language == PLAINROOT_SOURCE_GLSL ||
+         language == PLAINROOT_SOURCE_JUST || plainroot::source::has_lexer(language);
 }

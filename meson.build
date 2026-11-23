@@ -229,4 +229,5 @@ stream_reader_cpp_test = executable(
 )
 test('C++ stream reader API', stream_reader_cpp_test)
 
+subdir('third_party')
 subdir('src/source')

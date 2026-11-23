@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<!-- Wayland interface -->
+<protocol name="fixture">
+  <interface name="fixture_v1" version="1"/>
+</protocol>

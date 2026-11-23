@@ -1,0 +1,6 @@
+/* Controls */
+.showcase-button:hover {
+    --accent: #6750a4;
+    color: var(--accent);
+    padding: 8px;
+}

@@ -1,0 +1,4 @@
+# Launcher
+[positional-arguments]
+run-ide *args:
+    @just _run plainroot-ide {{quote(invocation_directory())}} "$@"

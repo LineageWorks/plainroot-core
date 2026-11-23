@@ -48,16 +48,20 @@ and shebang detection and semantic syntax ranges through
 independent of editor widgets and colors. The synchronous analyzer accepts up to
 1 MiB per call, and consumers can stop the token stream from the callback.
 
-C, C++, and Meson currently provide highlighting. Detection also recognizes
-Bash, Python, Lua, Just, CSS, Markdown, JSON, GLSL, XML, YAML, gettext, INI,
-Make, and CMake. The `plainroot_source_supports_highlighting_v1` query tells
-consumers which detected modes have highlighting. Detection treats lowercase
-`.c` as C and `.C` or ambiguous `.h` as C++.
+Highlighting is available for C, C++, Meson, Bash, Python, Lua, Just, CSS,
+Markdown, JSON, GLSL, XML, YAML, gettext, INI, Make, and CMake. Consumers can
+query availability with `plainroot_source_supports_highlighting_v1`. Detection
+treats lowercase `.c` as C and `.C` or ambiguous `.h` as C++.
 
-`plainroot_source_indent_after_v1` returns the leading whitespace and one
-optional extra indentation level for a C, C++, or Meson logical line prefix.
-The caller chooses the width of an extra level. The rule ignores delimiters
-inside quoted strings or comments on the supplied line.
+`plainroot_source_indent_after_v1` preserves leading whitespace and may add
+one level after a block opener or delimiter in C, C++, Meson, Bash, Python,
+Lua, Just, CSS, and GLSL. It examines a single logical line prefix. The
+caller chooses the width of an extra level.
+
+A private, pinned [Lexilla subset](third_party/README.md) supplies Bash,
+Python, Lua, CSS, Markdown, JSON, XML, YAML, gettext, INI, Make, and CMake.
+The Just lexer combines first-party recipe and interpolation handling with
+the Bash lexer inside recipes. GLSL extends the first-party C-family scanner.
 
 Meson enables the C++ grammar when pkg-config finds both Tree-sitter 0.25 or
 newer and tree-sitter-cpp 0.23 or newer. The C++ analyzer uses the first-party
@@ -69,7 +73,10 @@ with the lexer and with Tree-sitter 0.26.3 and tree-sitter-cpp 0.23.4.
 [C++ grammar](https://github.com/tree-sitter/tree-sitter-cpp/tree/v0.23.4)
 
 ```sh
-meson test -C builddir --print-errorlogs 'Source language recognition and UTF-8 highlighting'
+meson test -C builddir --print-errorlogs \
+  'Source language recognition and UTF-8 highlighting' \
+  'Source modes for Plainroot development inputs'
+(cd tests/source-fixtures && sha256sum --check ../source-fixtures.sha256)
 ```
 
 ## Filesystem API

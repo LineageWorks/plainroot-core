@@ -1,0 +1,5 @@
+interface:
+  display_name: "Plainroot café"
+  enabled: true
+  labels:
+    - "Development"

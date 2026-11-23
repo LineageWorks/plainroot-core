@@ -92,6 +92,19 @@ int word_role(plainroot_source_language_v1 mode, std::string_view word) {
       return PLAINROOT_SOURCE_KEYWORD;
     return 0;
   }
+  if (mode == PLAINROOT_SOURCE_GLSL) {
+    if (listed(word, "void bool int uint float double vec2 vec3 vec4 ivec2 ivec3 ivec4 "
+                     "uvec2 uvec3 uvec4 bvec2 bvec3 bvec4 dvec2 dvec3 dvec4 mat2 mat3 mat4 "
+                     "mat2x2 mat2x3 mat2x4 mat3x2 mat3x3 mat3x4 mat4x2 mat4x3 mat4x4 "
+                     "sampler2D sampler2DArray sampler3D samplerCube sampler2DShadow image2D atomic_uint"))
+      return PLAINROOT_SOURCE_TYPE;
+    if (listed(word, "layout const uniform buffer shared coherent volatile restrict readonly writeonly "
+                     "in out inout attribute varying centroid flat smooth noperspective patch sample "
+                     "invariant precise highp mediump lowp precision struct if else switch case default "
+                     "while do for continue break return discard"))
+      return PLAINROOT_SOURCE_KEYWORD;
+    return 0;
+  }
   if (listed(word, "void char short int long float double signed unsigned _Bool _Complex") ||
       (mode == PLAINROOT_SOURCE_CPP &&
        listed(word, "bool wchar_t char8_t char16_t char32_t decltype auto")))
@@ -186,6 +199,9 @@ extern "C" plainroot_source_result_v1 plainroot_source_highlight_v1(
       if (result == ParseResult::canceled) return PLAINROOT_SOURCE_CANCELED;
     }
 #endif
+    if (language == PLAINROOT_SOURCE_JUST) return plainroot::source::highlight_just(text, sink);
+    if (plainroot::source::has_lexer(language))
+      return plainroot::source::highlight_lexer(language, text, sink);
     return plainroot::source::lex(language, text, sink);
   } catch (const std::bad_alloc&) {
     return PLAINROOT_SOURCE_OUT_OF_MEMORY;

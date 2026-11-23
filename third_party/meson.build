@@ -1,0 +1,41 @@
+lexilla_includes = include_directories(
+  'lexilla/include', 'lexilla/lexlib', 'scintilla/include',
+  is_system: true,
+)
+lexilla = static_library(
+  'plainroot-source-lexilla',
+  'lexilla/lexers/LexBash.cxx',
+  'lexilla/lexers/LexCSS.cxx',
+  'lexilla/lexers/LexCmake.cxx',
+  'lexilla/lexers/LexHTML.cxx',
+  'lexilla/lexers/LexJSON.cxx',
+  'lexilla/lexers/LexLua.cxx',
+  'lexilla/lexers/LexMake.cxx',
+  'lexilla/lexers/LexMarkdown.cxx',
+  'lexilla/lexers/LexPO.cxx',
+  'lexilla/lexers/LexProps.cxx',
+  'lexilla/lexers/LexPython.cxx',
+  'lexilla/lexers/LexYAML.cxx',
+  'lexilla/lexlib/Accessor.cxx',
+  'lexilla/lexlib/CharacterCategory.cxx',
+  'lexilla/lexlib/CharacterSet.cxx',
+  'lexilla/lexlib/DefaultLexer.cxx',
+  'lexilla/lexlib/InList.cxx',
+  'lexilla/lexlib/LexAccessor.cxx',
+  'lexilla/lexlib/LexerBase.cxx',
+  'lexilla/lexlib/LexerModule.cxx',
+  'lexilla/lexlib/LexerSimple.cxx',
+  'lexilla/lexlib/PropSetSimple.cxx',
+  'lexilla/lexlib/StyleContext.cxx',
+  'lexilla/lexlib/WordList.cxx',
+  include_directories: lexilla_includes,
+  gnu_symbol_visibility: 'hidden',
+  pic: true,
+  install: false,
+)
+
+install_data(
+  'lexilla/License.txt', 'scintilla/License.txt',
+  rename: ['Lexilla.txt', 'Scintilla.txt'],
+  install_dir: get_option('datadir') / 'licenses' / 'plainroot-source',
+)
