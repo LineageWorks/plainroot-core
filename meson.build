@@ -79,6 +79,7 @@ log_api_test = executable(
   link_with: core_library,
   include_directories: include_directories('include', 'tests'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('C logging API', log_api_test)
 
@@ -89,6 +90,7 @@ log_concurrency_test = executable(
   include_directories: include_directories('include', 'tests'),
   dependencies: [threads_dep],
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('concurrent logging', log_concurrency_test)
 
@@ -99,6 +101,7 @@ filesystem_async_test = executable(
   include_directories: include_directories('include'),
   dependencies: [threads_dep],
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('async filesystem API', filesystem_async_test)
 
@@ -109,6 +112,7 @@ filesystem_async_queue_test = executable(
   include_directories: include_directories('include'),
   dependencies: [threads_dep],
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('async filesystem queued cancellation and shutdown',
      filesystem_async_queue_test)
@@ -120,6 +124,7 @@ filesystem_async_running_cancel_test = executable(
   include_directories: include_directories('include'),
   dependencies: [threads_dep],
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('async filesystem running cancellation',
      filesystem_async_running_cancel_test)
@@ -131,6 +136,7 @@ filesystem_async_callback_test = executable(
   include_directories: include_directories('include'),
   dependencies: [threads_dep],
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('async filesystem callback teardown', filesystem_async_callback_test)
 
@@ -141,6 +147,7 @@ filesystem_async_commit_boundary_test = executable(
   include_directories: include_directories('include', 'src'),
   dependencies: [threads_dep],
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('async filesystem write commit boundary',
      filesystem_async_commit_boundary_test)
@@ -151,6 +158,7 @@ filesystem_sync_test = executable(
   link_with: core_library,
   include_directories: include_directories('include'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('synchronous filesystem API', filesystem_sync_test)
 
@@ -160,6 +168,7 @@ path_api_test = executable(
   link_with: core_library,
   include_directories: include_directories('include'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('path API', path_api_test)
 
@@ -169,6 +178,7 @@ path_api_c_test = executable(
   link_with: core_library,
   include_directories: include_directories('include'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('C path API', path_api_c_test)
 
@@ -178,6 +188,7 @@ filesystem_sync_disappearance_test = executable(
   link_with: core_library,
   include_directories: include_directories('include'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('filesystem listing entry disappearance',
      filesystem_sync_disappearance_test)
@@ -189,6 +200,7 @@ filesystem_sync_fault_test = executable(
   'src/filesystem_transaction.cpp',
   include_directories: include_directories('include', 'src'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('synchronous filesystem write fault handling',
      filesystem_sync_fault_test)
@@ -199,6 +211,7 @@ filesystem_atomic_writer_test = executable(
   link_with: core_library,
   include_directories: include_directories('include', 'src', 'tests'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('incremental atomic filesystem writer', filesystem_atomic_writer_test)
 
@@ -208,6 +221,7 @@ filesystem_watch_test = executable(
   link_with: core_library,
   include_directories: include_directories('include'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('filesystem watcher API', filesystem_watch_test)
 
@@ -217,6 +231,7 @@ stream_reader_c_test = executable(
   link_with: core_library,
   include_directories: include_directories('include'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('C stream reader API', stream_reader_c_test)
 
@@ -226,6 +241,7 @@ stream_reader_cpp_test = executable(
   link_with: core_library,
   include_directories: include_directories('include'),
   install: false,
+  build_by_default: get_option('build_tests'),
 )
 test('C++ stream reader API', stream_reader_cpp_test)
 

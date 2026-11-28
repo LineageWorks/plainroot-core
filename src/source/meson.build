@@ -42,6 +42,7 @@ source_test = executable(
   'plainroot-source-language-test', '../../tests/source_language_test.c',
   include_directories: source_includes,
   link_with: source_library,
+  build_by_default: get_option('build_tests'),
 )
 test('Source language recognition and UTF-8 highlighting', source_test)
 
@@ -49,6 +50,7 @@ source_modes_test = executable(
   'plainroot-source-modes-test', '../../tests/source_modes_test.c',
   include_directories: source_includes,
   link_with: source_library,
+  build_by_default: get_option('build_tests'),
 )
 test(
   'Source modes for Plainroot development inputs', source_modes_test,
