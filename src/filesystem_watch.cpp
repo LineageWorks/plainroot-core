@@ -94,8 +94,6 @@ struct plainroot_core_fs_watcher {
   bool dispatching = false;
   bool slot_reserved = false;
   alignas(inotify_event) std::array<unsigned char, kEventBufferSize> buffer{};
-  size_t buffer_size = 0;
-  size_t buffer_offset = 0;
 };
 
 namespace {
@@ -239,15 +237,26 @@ plainroot_core_fs_watcher_dispatch_v1(
                            : maximum_events;
   watcher->dispatching = true;
   size_t count = 0;
+  size_t buffer_size = 0;
+  size_t buffer_offset = 0;
   while (count < limit) {
-    if (watcher->buffer_offset == watcher->buffer_size) {
-      watcher->buffer_offset = 0;
-      watcher->buffer_size = 0;
+    if (buffer_offset == buffer_size) {
+      buffer_offset = 0;
+      buffer_size = 0;
+      // Leave events beyond this dispatch budget on the pollable inotify fd.
+      // EINVAL means the first record did not fit. Growing by at most one
+      // header per remaining slot still fits at most that many whole records.
+      const size_t step = (limit - count) * sizeof(inotify_event);
+      size_t capacity = std::min(step, watcher->buffer.size());
       ssize_t bytes_read;
-      do {
+      for (;;) {
         bytes_read = read(watcher->notification_fd, watcher->buffer.data(),
-                          watcher->buffer.size());
-      } while (bytes_read < 0 && errno == EINTR);
+                          capacity);
+        if (bytes_read >= 0) break;
+        if (errno == EINTR) continue;
+        if (errno != EINVAL || capacity == watcher->buffer.size()) break;
+        capacity = std::min(capacity + step, watcher->buffer.size());
+      }
       if (bytes_read < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
       if (bytes_read < 0) {
         const int failure = errno;
@@ -260,28 +269,26 @@ plainroot_core_fs_watcher_dispatch_v1(
         watcher->dispatching = false;
         return PLAINROOT_CORE_FS_IO_ERROR;
       }
-      watcher->buffer_size = static_cast<size_t>(bytes_read);
+      buffer_size = static_cast<size_t>(bytes_read);
     }
 
-    const size_t remaining = watcher->buffer_size - watcher->buffer_offset;
+    const size_t remaining = buffer_size - buffer_offset;
     if (remaining < sizeof(inotify_event)) {
       set_error(error, EIO);
-      watcher->buffer_offset = watcher->buffer_size;
       watcher->dispatching = false;
       return PLAINROOT_CORE_FS_IO_ERROR;
     }
     const auto* event = reinterpret_cast<const inotify_event*>(
-        watcher->buffer.data() + watcher->buffer_offset);
+        watcher->buffer.data() + buffer_offset);
     if (event->len > remaining - sizeof(inotify_event) ||
         (event->wd != watcher->watch_descriptor &&
          (event->mask & IN_Q_OVERFLOW) == 0)) {
       set_error(error, EIO);
-      watcher->buffer_offset = watcher->buffer_size;
       watcher->dispatching = false;
       return PLAINROOT_CORE_FS_IO_ERROR;
     }
     const size_t event_size = sizeof(inotify_event) + event->len;
-    watcher->buffer_offset += event_size;
+    buffer_offset += event_size;
 
     const char* name = nullptr;
     size_t name_size = 0;

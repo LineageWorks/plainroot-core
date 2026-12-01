@@ -1,6 +1,7 @@
 #include <plainroot/core/filesystem.h>
 #include <plainroot/core/filesystem_watch.hpp>
 
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -247,6 +248,22 @@ int main() {
   if (!write_text(nested_file, "not recursive")) return 10;
   pollfd descriptor{directory_watcher.notification_fd(), POLLIN, 0};
   if (poll(&descriptor, 1, 100) != 0) return 11;
+
+  // Queue both hints before the first dispatch; no further writes wake poll.
+  const std::array<std::string, 2> names{std::string(240, 'a'), "short"};
+  for (const auto& name : names)
+    if (!std::filesystem::create_directory(root / name)) return 18;
+  for (const auto& name : names) {
+    if (poll(&descriptor, 1, 250) != 1) return 19;
+    size_t dispatched = 0;
+    std::string observed;
+    if (directory_watcher.dispatch(
+            [&](const auto& event) { observed = event.name; }, 1,
+            &dispatched) != PLAINROOT_CORE_FS_OK ||
+        dispatched != 1 || observed != name)
+      return 20;
+  }
+  if (poll(&descriptor, 1, 0) != 0) return 21;
 
   std::error_code remove_error;
   std::filesystem::remove_all(root, remove_error);
