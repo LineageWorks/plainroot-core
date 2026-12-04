@@ -27,7 +27,7 @@ source_library = library(
   gnu_symbol_visibility: 'hidden',
   link_args: ['-Wl,--version-script=' + (meson.current_source_dir() / 'plainroot-source.map')],
   link_depends: files('plainroot-source.map'),
-  version: '0.1.2',
+  version: '0.2.0',
   soversion: '0',
   install: true,
 )
@@ -36,7 +36,7 @@ pkg.generate(
   source_library,
   name: 'plainroot-source',
   description: 'Plainroot source language detection and semantic token ranges',
-  version: '0.1.2',
+  version: '0.2.0',
 )
 source_test = executable(
   'plainroot-source-language-test', '../../tests/source_language_test.c',
