@@ -8,7 +8,7 @@ using namespace std::string_view_literals;
 
 constexpr std::array ids{
     "text", "c", "cpp", "meson", "bash", "python", "lua", "just", "css",
-    "markdown", "json", "glsl", "xml", "yaml", "gettext", "ini", "make", "cmake",
+    "markdown", "json", "glsl", "xml", "yaml", "gettext", "ini", "make", "cmake", "javascript", "typescript",
 };
 
 constexpr char lower(char ch) {
@@ -28,6 +28,10 @@ bool whitespace(char value) {
 
 struct Alias { std::string_view name; Language language; };
 constexpr Alias aliases[]{
+    {"js", PLAINROOT_SOURCE_JAVASCRIPT}, {"jsx", PLAINROOT_SOURCE_JAVASCRIPT},
+    {"mjs", PLAINROOT_SOURCE_JAVASCRIPT}, {"cjs", PLAINROOT_SOURCE_JAVASCRIPT},
+    {"ts", PLAINROOT_SOURCE_TYPESCRIPT}, {"tsx", PLAINROOT_SOURCE_TYPESCRIPT},
+    {"mts", PLAINROOT_SOURCE_TYPESCRIPT}, {"cts", PLAINROOT_SOURCE_TYPESCRIPT},
     {"c++", PLAINROOT_SOURCE_CPP}, {"cxx", PLAINROOT_SOURCE_CPP},
     {"cc", PLAINROOT_SOURCE_CPP}, {"h++", PLAINROOT_SOURCE_CPP},
     {"hpp", PLAINROOT_SOURCE_CPP}, {"hh", PLAINROOT_SOURCE_CPP}, {"hxx", PLAINROOT_SOURCE_CPP},
@@ -63,6 +67,7 @@ Language shebang(std::string_view source) {
     if (slash != argument.npos) argument.remove_prefix(slash + 1);
     if (argument == "bash" || argument == "sh") return PLAINROOT_SOURCE_BASH;
     if (argument == "python" || argument == "python3") return PLAINROOT_SOURCE_PYTHON;
+    if (argument == "node" || argument == "nodejs") return PLAINROOT_SOURCE_JAVASCRIPT;
     if (argument == "lua" || argument == "lua5.4") return PLAINROOT_SOURCE_LUA;
     if (end == source.npos) break;
     source.remove_prefix(end + 1);
@@ -114,7 +119,8 @@ extern "C" const char* plainroot_source_language_id_v1(plainroot_source_language
 }
 
 extern "C" int plainroot_source_supports_highlighting_v1(plainroot_source_language_v1 language) {
-  return language == PLAINROOT_SOURCE_C || language == PLAINROOT_SOURCE_CPP ||
+  return language == PLAINROOT_SOURCE_JAVASCRIPT ||
+         language == PLAINROOT_SOURCE_TYPESCRIPT || language == PLAINROOT_SOURCE_C || language == PLAINROOT_SOURCE_CPP ||
          language == PLAINROOT_SOURCE_MESON || language == PLAINROOT_SOURCE_GLSL ||
          language == PLAINROOT_SOURCE_JUST || plainroot::source::has_lexer(language);
 }

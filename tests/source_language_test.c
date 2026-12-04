@@ -53,6 +53,40 @@ int main(void) {
   CHECK(strcmp(plainroot_source_language_id_v1(PLAINROOT_SOURCE_GETTEXT), "gettext") == 0);
   CHECK(!plainroot_source_supports_highlighting_v1(PLAINROOT_SOURCE_TEXT));
 
+  const char *js_paths[] = {"index.js", "component.jsx", "module.mjs", "module.cjs"};
+  const char *ts_paths[] = {"index.ts", "component.tsx", "module.mts", "module.cts"};
+  for (size_t i = 0; i < sizeof(js_paths) / sizeof(js_paths[0]); ++i) {
+    CHECK(plainroot_source_detect_language_v1(js_paths[i], strlen(js_paths[i]), NULL, 0) ==
+          PLAINROOT_SOURCE_JAVASCRIPT);
+    CHECK(plainroot_source_detect_language_v1(ts_paths[i], strlen(ts_paths[i]), NULL, 0) ==
+          PLAINROOT_SOURCE_TYPESCRIPT);
+  }
+  CHECK(plainroot_source_language_from_label_v1("typescript", 10) == PLAINROOT_SOURCE_TYPESCRIPT);
+  CHECK(plainroot_source_language_from_label_v1("JS", 2) == PLAINROOT_SOURCE_JAVASCRIPT);
+  CHECK(strcmp(plainroot_source_language_id_v1(PLAINROOT_SOURCE_JAVASCRIPT), "javascript") == 0);
+  CHECK(plainroot_source_supports_highlighting_v1(PLAINROOT_SOURCE_TYPESCRIPT));
+  const char js[] = "#!/usr/bin/env node\n// café\nconst result = true;\n"
+                    "let n = 42; const label = `hello\nworld`; /* done */\n";
+  struct tokens js_tokens = {0};
+  CHECK(plainroot_source_highlight_v1(PLAINROOT_SOURCE_JAVASCRIPT, js, strlen(js),
+                                     collect, &js_tokens) == PLAINROOT_SOURCE_OK);
+  CHECK(contains(&js_tokens, js, "#!/usr/bin/env node", PLAINROOT_SOURCE_COMMENT));
+  CHECK(contains(&js_tokens, js, "// café", PLAINROOT_SOURCE_COMMENT));
+  CHECK(contains(&js_tokens, js, "const", PLAINROOT_SOURCE_KEYWORD));
+  CHECK(contains(&js_tokens, js, "true", PLAINROOT_SOURCE_LITERAL));
+  CHECK(contains(&js_tokens, js, "42", PLAINROOT_SOURCE_LITERAL));
+  CHECK(contains(&js_tokens, js, "`hello\nworld`", PLAINROOT_SOURCE_STRING));
+  CHECK(contains(&js_tokens, js, "/* done */", PLAINROOT_SOURCE_COMMENT));
+  const char ts[] = "interface Value { name: string }\nlet value: number = 1;\n";
+  struct tokens ts_tokens = {0};
+  CHECK(plainroot_source_highlight_v1(PLAINROOT_SOURCE_TYPESCRIPT, ts, strlen(ts),
+                                     collect, &ts_tokens) == PLAINROOT_SOURCE_OK);
+  CHECK(contains(&ts_tokens, ts, "interface", PLAINROOT_SOURCE_KEYWORD));
+  CHECK(contains(&ts_tokens, ts, "string", PLAINROOT_SOURCE_TYPE));
+  CHECK(contains(&ts_tokens, ts, "number", PLAINROOT_SOURCE_TYPE));
+  CHECK(plainroot_source_highlight_v1(PLAINROOT_SOURCE_JAVASCRIPT, js, strlen(js),
+                                     stop, NULL) == PLAINROOT_SOURCE_CANCELED);
+
   const char cpp[] = "/* café */\nconstexpr int width = 42;\nauto text = R\"doc(hello)doc\";\n";
   struct tokens cpp_tokens = {0};
   CHECK(plainroot_source_highlight_v1(PLAINROOT_SOURCE_CPP, cpp, strlen(cpp),

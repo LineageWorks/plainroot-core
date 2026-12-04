@@ -47,6 +47,16 @@ size_t quoted(std::string_view text, size_t pos) {
   return pos;
 }
 
+size_t template_string(std::string_view text, size_t pos) {
+  ++pos;
+  while (pos < text.size()) {
+    const char value = text[pos++];
+    if (value == '\x60') break;
+    if (value == '\\' && pos < text.size()) ++pos;
+  }
+  return pos;
+}
+
 size_t number(std::string_view text, size_t pos, bool meson) {
   while (pos < text.size()) {
     const char next = text[pos];
@@ -85,6 +95,20 @@ bool raw_string_prefix(std::string_view prefix) {
 
 int word_role(plainroot_source_language_v1 mode, std::string_view word) {
   if (word.empty()) return 0;
+  if (mode == PLAINROOT_SOURCE_JAVASCRIPT || mode == PLAINROOT_SOURCE_TYPESCRIPT) {
+    if (listed(word, "true false null undefined NaN Infinity")) return PLAINROOT_SOURCE_LITERAL;
+    if (mode == PLAINROOT_SOURCE_TYPESCRIPT &&
+        listed(word, "any bigint boolean never number object string symbol unknown void"))
+      return PLAINROOT_SOURCE_TYPE;
+    if (listed(word, "async await break case catch class const continue debugger default delete do "
+                     "else export extends finally for function if import in instanceof let new of "
+                     "return static super switch this throw try typeof var void while with yield") ||
+        (mode == PLAINROOT_SOURCE_TYPESCRIPT &&
+         listed(word, "abstract as asserts declare enum implements infer interface is keyof module "
+                      "namespace override private protected public readonly satisfies type")))
+      return PLAINROOT_SOURCE_KEYWORD;
+    return 0;
+  }
   if (listed(word, "true false") || (mode == PLAINROOT_SOURCE_CPP && word == "nullptr"))
     return PLAINROOT_SOURCE_LITERAL;
   if (mode == PLAINROOT_SOURCE_MESON) {
@@ -125,6 +149,8 @@ int word_role(plainroot_source_language_v1 mode, std::string_view word) {
 
 plainroot_source_result_v1 lex(plainroot_source_language_v1 mode, std::string_view text, Sink sink) {
   const bool meson = mode == PLAINROOT_SOURCE_MESON;
+  const bool javascript = mode == PLAINROOT_SOURCE_JAVASCRIPT ||
+                          mode == PLAINROOT_SOURCE_TYPESCRIPT;
   bool leading = true;
   for (size_t pos = 0; pos < text.size();) {
     const auto start = pos;
@@ -136,18 +162,24 @@ plainroot_source_result_v1 lex(plainroot_source_language_v1 mode, std::string_vi
     }
     if (value == ' ' || value == '\t') continue;
     int role = 0;
-    if ((meson && value == '#') || (!meson && rest.starts_with("//"))) {
+    if (javascript && start == 0 && rest.starts_with("#!")) {
+      pos = through_line(text, pos);
+      role = PLAINROOT_SOURCE_COMMENT;
+    } else if ((meson && value == '#') || (!meson && rest.starts_with("//"))) {
       pos = through_line(text, pos);
       role = PLAINROOT_SOURCE_COMMENT;
     } else if (!meson && rest.starts_with("/*")) {
       pos = through_delimiter(text, start + 2, "*/");
       role = PLAINROOT_SOURCE_COMMENT;
-    } else if (!meson && leading && value == '#') {
+    } else if (!meson && !javascript && leading && value == '#') {
       while (pos < text.size() && (text[pos] == ' ' || text[pos] == '\t')) ++pos;
       while (pos < text.size() && identifier(text[pos])) ++pos;
       role = PLAINROOT_SOURCE_DIRECTIVE;
     } else if (meson && rest.starts_with("'''")) {
       pos = through_delimiter(text, start + 3, "'''");
+      role = PLAINROOT_SOURCE_STRING;
+    } else if (javascript && value == '\x60') {
+      pos = template_string(text, start);
       role = PLAINROOT_SOURCE_STRING;
     } else if (value == '\'' || (!meson && value == '"')) {
       pos = quoted(text, start);

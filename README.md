@@ -49,7 +49,8 @@ independent of editor widgets and colors. The synchronous analyzer accepts up to
 1 MiB per call, and consumers can stop the token stream from the callback.
 
 Highlighting is available for C, C++, Meson, Bash, Python, Lua, Just, CSS,
-Markdown, JSON, GLSL, XML, YAML, gettext, INI, Make, and CMake. Consumers can
+Markdown, JSON, GLSL, XML, YAML, gettext, INI, Make, CMake, JavaScript,
+and TypeScript. Consumers can
 query availability with `plainroot_source_supports_highlighting_v1`. Detection
 treats lowercase `.c` as C and `.C` or ambiguous `.h` as C++.
 
@@ -61,7 +62,10 @@ caller chooses the width of an extra level.
 A private, pinned [Lexilla subset](third_party/README.md) supplies Bash,
 Python, Lua, CSS, Markdown, JSON, XML, YAML, gettext, INI, Make, and CMake.
 The Just lexer combines first-party recipe and interpolation handling with
-the Bash lexer inside recipes. GLSL extends the first-party C-family scanner.
+the Bash lexer inside recipes. GLSL, JavaScript, and TypeScript use the
+first-party lexical scanner. JavaScript and TypeScript template literals are
+highlighted as whole strings; interpolation, JSX/TSX markup, and regular
+expression literals are not parsed as syntax trees.
 
 Meson enables the C++ grammar when pkg-config finds both Tree-sitter 0.25 or
 newer and tree-sitter-cpp 0.23 or newer. The C++ analyzer uses the first-party

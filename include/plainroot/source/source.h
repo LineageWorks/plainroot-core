@@ -33,6 +33,8 @@ typedef enum plainroot_source_language_v1 {
   PLAINROOT_SOURCE_INI,
   PLAINROOT_SOURCE_MAKE,
   PLAINROOT_SOURCE_CMAKE,
+  PLAINROOT_SOURCE_JAVASCRIPT,
+  PLAINROOT_SOURCE_TYPESCRIPT,
 } plainroot_source_language_v1;
 
 typedef enum plainroot_source_role_v1 {
