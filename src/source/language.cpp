@@ -68,7 +68,7 @@ Language shebang(std::string_view source) {
     if (argument == "bash" || argument == "sh") return PLAINROOT_SOURCE_BASH;
     if (argument == "python" || argument == "python3") return PLAINROOT_SOURCE_PYTHON;
     if (argument == "node" || argument == "nodejs") return PLAINROOT_SOURCE_JAVASCRIPT;
-    if (argument == "lua" || argument == "lua5.4") return PLAINROOT_SOURCE_LUA;
+    if (argument == "lua" || argument == "lua5.4" || argument == "lua5.5") return PLAINROOT_SOURCE_LUA;
     if (end == source.npos) break;
     source.remove_prefix(end + 1);
   }

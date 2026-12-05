@@ -50,6 +50,8 @@ int main(void) {
   CHECK(plainroot_source_detect_language_v1("Justfile", 8, NULL, 0) == PLAINROOT_SOURCE_JUST);
   const char script[] = "#!/usr/bin/env -S python3 -u\n";
   CHECK(plainroot_source_detect_language_v1("sample", 6, script, strlen(script)) == PLAINROOT_SOURCE_PYTHON);
+  const char lua_script[] = "#!/usr/bin/env lua5.5\n";
+  CHECK(plainroot_source_detect_language_v1("sample", 6, lua_script, strlen(lua_script)) == PLAINROOT_SOURCE_LUA);
   CHECK(strcmp(plainroot_source_language_id_v1(PLAINROOT_SOURCE_GETTEXT), "gettext") == 0);
   CHECK(!plainroot_source_supports_highlighting_v1(PLAINROOT_SOURCE_TEXT));
 
