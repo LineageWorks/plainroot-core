@@ -51,3 +51,10 @@ PLAINROOT_CORE_0.10 {
   global:
     plainroot_core_stream_reader_get_file_version_*;
 } PLAINROOT_CORE_0.9;
+
+PLAINROOT_CORE_0.12 {
+  global:
+    plainroot_core_fs_root_open_v1;
+    plainroot_core_fs_root_release_v1;
+    plainroot_core_fs_root_read_bytes_v1;
+} PLAINROOT_CORE_0.10;

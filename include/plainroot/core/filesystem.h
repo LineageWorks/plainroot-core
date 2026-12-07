@@ -83,6 +83,15 @@ typedef struct plainroot_core_fs_read_options_v1 {
   uint32_t flags;
 } plainroot_core_fs_read_options_v1;
 
+typedef struct plainroot_core_fs_root plainroot_core_fs_root;
+
+/* Identity sampled from the same open file as the returned bytes. */
+typedef struct plainroot_core_fs_file_identity_v1 {
+  uint32_t struct_size;
+  uint64_t device;
+  uint64_t file_id;
+} plainroot_core_fs_file_identity_v1;
+
 enum {
   PLAINROOT_CORE_FS_WRITE_CREATE_PARENTS = 1u << 0,
   PLAINROOT_CORE_FS_WRITE_PRESERVE_PERMISSIONS = 1u << 1,
@@ -333,6 +342,29 @@ plainroot_core_fs_read_utf8_v1(
     const plainroot_core_fs_path_v1 *path,
     const plainroot_core_fs_read_options_v1 *options,
     plainroot_core_fs_buffer **output, plainroot_core_fs_error_v1 *error);
+
+/* The supplied directory is the grant. Keep the returned handle alive while
+ * reading from it. Renaming the granted directory does not change the grant.
+ * Kernels without the required directory resolution support return
+ * NOT_SUPPORTED. There is no path-based fallback. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_root_open_v1(const plainroot_core_fs_path_v1 *directory,
+    plainroot_core_fs_root **output, plainroot_core_fs_error_v1 *error);
+PLAINROOT_CORE_API void plainroot_core_fs_root_release_v1(plainroot_core_fs_root *root);
+
+/* Read a regular file using a native path relative to the open directory.
+ * Relative links and parent components may resolve only within that directory.
+ * Absolute paths and magic links are rejected. A path that leaves the grant
+ * returns PERMISSION_DENIED. BUSY means resolution could not establish
+ * containment during concurrent directory changes. Identity is optional.
+ * The returned buffer is immutable and independent of the root handle. */
+PLAINROOT_CORE_API plainroot_core_fs_result_v1
+plainroot_core_fs_root_read_bytes_v1(const plainroot_core_fs_root *root,
+    const plainroot_core_fs_path_v1 *path,
+    const plainroot_core_fs_read_options_v1 *options,
+    plainroot_core_fs_buffer **output,
+    plainroot_core_fs_file_identity_v1 *identity, plainroot_core_fs_error_v1 *error);
+
 PLAINROOT_CORE_API const uint8_t *plainroot_core_fs_buffer_data_v1(
     const plainroot_core_fs_buffer *buffer);
 PLAINROOT_CORE_API size_t plainroot_core_fs_buffer_size_v1(

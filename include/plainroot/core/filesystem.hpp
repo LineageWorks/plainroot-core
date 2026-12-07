@@ -82,6 +82,8 @@ class Buffer {
   friend Result read_bytes(std::string_view, Buffer&, ReadOptions,
                            int32_t*);
   friend Result read_utf8(std::string_view, Buffer&, ReadOptions, int32_t*);
+  friend Result read_bytes_at(const plainroot_core_fs_root*, std::string_view,
+                              Buffer&, ReadOptions, plainroot_core_fs_file_identity_v1*, int32_t*);
 };
 
 class DirectoryListing {
@@ -137,6 +139,70 @@ inline bool make_path(std::string_view path,
   output.data = path.data();
   output.size = path.size();
   return true;
+}
+
+class DirectoryRoot {
+ public:
+  DirectoryRoot() = default;
+  ~DirectoryRoot() { plainroot_core_fs_root_release_v1(handle_); }
+  DirectoryRoot(const DirectoryRoot&) = delete;
+  DirectoryRoot& operator=(const DirectoryRoot&) = delete;
+  DirectoryRoot(DirectoryRoot&& other) noexcept
+      : handle_(std::exchange(other.handle_, nullptr)) {}
+
+  DirectoryRoot& operator=(DirectoryRoot&& other) noexcept {
+    if (this != &other) {
+      plainroot_core_fs_root_release_v1(handle_);
+      handle_ = std::exchange(other.handle_, nullptr);
+    }
+    return *this;
+  }
+
+  Result open(std::string_view directory, int32_t* native_error = nullptr) {
+    if (native_error != nullptr) *native_error = 0;
+    plainroot_core_fs_path_v1 path{};
+    if (!make_path(directory, path)) return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+    plainroot_core_fs_error_v1 error{.struct_size = sizeof(error), .native_code = 0};
+    plainroot_core_fs_root* candidate = nullptr;
+    const auto result = plainroot_core_fs_root_open_v1(&path, &candidate, &error);
+    if (result == PLAINROOT_CORE_FS_OK) {
+      plainroot_core_fs_root_release_v1(handle_);
+      handle_ = candidate;
+    }
+    if (native_error != nullptr) *native_error = error.native_code;
+    return result;
+  }
+
+  const plainroot_core_fs_root* c_handle() const noexcept { return handle_; }
+
+ private:
+  plainroot_core_fs_root* handle_ = nullptr;
+};
+
+inline Result read_bytes_at(const plainroot_core_fs_root* root, std::string_view path,
+                            Buffer& output, ReadOptions options = {},
+                            plainroot_core_fs_file_identity_v1* identity = nullptr,
+                            int32_t* native_error = nullptr) {
+  if (native_error != nullptr) *native_error = 0;
+  plainroot_core_fs_path_v1 native_path{};
+  if (!make_path(path, native_path)) return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  plainroot_core_fs_read_options_v1 native_options{};
+  native_options.struct_size = sizeof(native_options);
+  native_options.maximum_bytes = options.maximum_bytes;
+  plainroot_core_fs_error_v1 error{.struct_size = sizeof(error), .native_code = 0};
+  plainroot_core_fs_file_identity_v1 observed{};
+  observed.struct_size = sizeof(observed);
+  plainroot_core_fs_buffer* handle = nullptr;
+  const Result result = plainroot_core_fs_root_read_bytes_v1(
+      root, &native_path, &native_options, &handle,
+      identity == nullptr ? nullptr : &observed, &error);
+  if (result == PLAINROOT_CORE_FS_OK) {
+    output.reset();
+    output.handle_ = handle;
+    if (identity != nullptr) *identity = observed;
+  }
+  if (native_error != nullptr) *native_error = error.native_code;
+  return result;
 }
 
 inline Result read_bytes(std::string_view path, Buffer& output,

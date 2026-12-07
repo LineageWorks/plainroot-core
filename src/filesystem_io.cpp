@@ -8,10 +8,23 @@
 #include <memory>
 #include <new>
 #include <string>
+#include <utility>
 
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <unistd.h>
+
+#if __has_include(<linux/openat2.h>)
+#include <linux/openat2.h>
+#if defined(SYS_openat2)
+#define PLAINROOT_CORE_HAVE_OPENAT2 1
+#endif
+#endif
+
+struct plainroot_core_fs_root {
+  int fd;
+};
 
 namespace {
 
@@ -32,6 +45,7 @@ class FileDescriptor {
   FileDescriptor& operator=(const FileDescriptor&) = delete;
 
   int get() const { return value_; }
+  int release() { return std::exchange(value_, -1); }
   void reset(int value = -1) {
     if (value_ >= 0) close(value_);
     value_ = value;
@@ -40,6 +54,39 @@ class FileDescriptor {
  private:
   int value_;
 };
+
+int open_beneath(int directory, const char* relative, int flags) {
+#if defined(PLAINROOT_CORE_HAVE_OPENAT2)
+  const struct open_how policy{
+      .flags = static_cast<uint64_t>(flags),
+      .mode = 0,
+      .resolve = RESOLVE_BENEATH | RESOLVE_NO_MAGICLINKS,
+  };
+  // The kernel can return EAGAIN when a directory changes during resolution.
+  for (unsigned attempt = 0; attempt != 4; ++attempt) {
+    const long result = syscall(SYS_openat2, directory, relative, &policy, sizeof(policy));
+    if (result >= 0 || errno != EAGAIN) return static_cast<int>(result);
+  }
+  return -1;
+#else
+  (void)directory;
+  (void)relative;
+  (void)flags;
+  errno = ENOSYS;
+  return -1;
+#endif
+}
+
+plainroot_core_fs_result_v1 confined_open_error(int error) {
+  switch (error) {
+    case ENOSYS:
+    case EINVAL: return PLAINROOT_CORE_FS_NOT_SUPPORTED;
+    case EXDEV: return PLAINROOT_CORE_FS_PERMISSION_DENIED;
+    case ELOOP: return PLAINROOT_CORE_FS_SYMLINK_REJECTED;
+    case EAGAIN: return PLAINROOT_CORE_FS_BUSY;
+    default: return result_from_errno(error);
+  }
+}
 
 plainroot_core_fs_result_v1 exception_result() {
   try {
@@ -55,12 +102,16 @@ plainroot_core_fs_result_v1 read_file(
     const plainroot_core_fs_path_v1* path,
     const plainroot_core_fs_read_options_v1* options,
     plainroot_core_fs_buffer** output, plainroot_core_fs_error_v1* error,
-    bool require_utf8, const OperationControl* control) {
+    bool require_utf8, const OperationControl* control,
+    const plainroot_core_fs_root* root = nullptr,
+    plainroot_core_fs_file_identity_v1* identity = nullptr) {
   plainroot::core::filesystem::detail::clear_error_output(error);
   if (output != nullptr) *output = nullptr;
   if (output == nullptr || !valid_path(path) || options == nullptr ||
       !valid_size(options->struct_size, sizeof(*options)) || options->flags != 0 ||
-      !valid_error_output(error))
+      !valid_error_output(error) ||
+      (root != nullptr && path->data[0] == '/') ||
+      (identity != nullptr && !valid_size(identity->struct_size, sizeof(*identity))))
     return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
   if (operation_cancelled(control)) return PLAINROOT_CORE_FS_CANCELLED;
 
@@ -73,12 +124,13 @@ plainroot_core_fs_result_v1 read_file(
 
   try {
     const std::string native_path(path->data, path->size);
-    FileDescriptor file(open(native_path.c_str(), O_RDONLY | O_CLOEXEC |
-                                                    O_NONBLOCK));
+    constexpr int read_flags = O_RDONLY | O_CLOEXEC | O_NONBLOCK;
+    FileDescriptor file(root == nullptr ? open(native_path.c_str(), read_flags)
+                                        : open_beneath(root->fd, native_path.c_str(), read_flags));
     if (file.get() < 0) {
       const int failure = errno;
       set_error(error, failure);
-      return result_from_errno(failure);
+      return root == nullptr ? result_from_errno(failure) : confined_open_error(failure);
     }
 
     struct stat metadata {};
@@ -123,6 +175,10 @@ plainroot_core_fs_result_v1 read_file(
       return PLAINROOT_CORE_FS_INVALID_UTF8;
     buffer->size = buffer->storage.size();
     buffer->storage.push_back(0);
+    if (identity != nullptr) {
+      identity->device = static_cast<uint64_t>(metadata.st_dev);
+      identity->file_id = static_cast<uint64_t>(metadata.st_ino);
+    }
     *output = buffer.release();
     return PLAINROOT_CORE_FS_OK;
   } catch (...) {
@@ -208,6 +264,55 @@ extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_read_utf8_v1(
     const plainroot_core_fs_read_options_v1* options,
     plainroot_core_fs_buffer** output, plainroot_core_fs_error_v1* error) {
   return read_file(path, options, output, error, true, nullptr);
+}
+
+extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_root_open_v1(
+    const plainroot_core_fs_path_v1* directory, plainroot_core_fs_root** output,
+    plainroot_core_fs_error_v1* error) {
+  plainroot::core::filesystem::detail::clear_error_output(error);
+  if (output != nullptr) *output = nullptr;
+  if (output == nullptr || !valid_path(directory) || !valid_error_output(error))
+    return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  try {
+    const std::string path(directory->data, directory->size);
+    FileDescriptor root(open(path.c_str(), O_PATH | O_DIRECTORY | O_CLOEXEC));
+    if (root.get() < 0) {
+      const int failure = errno;
+      set_error(error, failure);
+      return result_from_errno(failure);
+    }
+    FileDescriptor probe(open_beneath(root.get(), ".", O_PATH | O_DIRECTORY | O_CLOEXEC));
+    if (probe.get() < 0) {
+      const int failure = errno;
+      set_error(error, failure);
+      return confined_open_error(failure);
+    }
+    auto grant = std::make_unique<plainroot_core_fs_root>();
+    grant->fd = root.release();
+    *output = grant.release();
+    return PLAINROOT_CORE_FS_OK;
+  } catch (...) {
+    return exception_result();
+  }
+}
+
+extern "C" void plainroot_core_fs_root_release_v1(plainroot_core_fs_root* root) {
+  if (root == nullptr) return;
+  close(root->fd);
+  delete root;
+}
+
+extern "C" plainroot_core_fs_result_v1 plainroot_core_fs_root_read_bytes_v1(
+    const plainroot_core_fs_root* root, const plainroot_core_fs_path_v1* path,
+    const plainroot_core_fs_read_options_v1* options,
+    plainroot_core_fs_buffer** output, plainroot_core_fs_file_identity_v1* identity,
+    plainroot_core_fs_error_v1* error) {
+  if (root == nullptr) {
+    if (output != nullptr) *output = nullptr;
+    plainroot::core::filesystem::detail::clear_error_output(error);
+    return PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  }
+  return read_file(path, options, output, error, false, nullptr, root, identity);
 }
 
 extern "C" const uint8_t* plainroot_core_fs_buffer_data_v1(

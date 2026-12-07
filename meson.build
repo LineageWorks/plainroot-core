@@ -1,7 +1,7 @@
 project(
   'plainroot-core',
   ['c', 'cpp'],
-  version: '0.11.0',
+  version: '0.12.0',
   license: 'LGPL-3.0-or-later',
   license_files: ['LICENSE', 'COPYING'],
   meson_version: '>= 1.3.0',
@@ -161,6 +161,17 @@ filesystem_sync_test = executable(
   build_by_default: get_option('build_tests'),
 )
 test('synchronous filesystem API', filesystem_sync_test)
+
+filesystem_root_test = executable(
+  'plainroot-core-filesystem-root-test',
+  'tests/filesystem_root_test.cpp',
+  link_with: core_library,
+  include_directories: include_directories('include'),
+  dependencies: [threads_dep],
+  install: false,
+  build_by_default: get_option('build_tests'),
+)
+test('confined regular-file reads', filesystem_root_test)
 
 path_api_test = executable(
   'plainroot-core-path-api-test',

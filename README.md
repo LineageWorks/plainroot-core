@@ -94,6 +94,14 @@ UTF-8 but preserve the original bytes, including line endings, BOMs, and
 embedded NULs. Whole-file reads are capped at 64 MiB by default; callers can
 choose a different explicit limit.
 
+Core 0.12.0 adds `DirectoryRoot` and `read_bytes_at()` for bounded reads from
+an open directory. A root continues to refer to the granted directory when
+its original path is renamed or replaced. Reads accept relative paths and
+relative symlinks that stay beneath the root. They return regular-file bytes
+and can also report the file's device and inode from the descriptor used for
+that read. The API requires Linux `openat2` support and reports unsupported
+when the kernel lacks it.
+
 Core 0.9.0 adds a synchronous incremental atomic writer. Callers append bounded
 byte spans to a private same-directory temporary file and explicitly commit or
 abort the replacement. No complete output buffer is retained by the API. The
