@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Process logger initialization, severity controls, component logging, and typed context fields.
+ */
+
 #ifndef PLAINROOT_CORE_LOG_H
 #define PLAINROOT_CORE_LOG_H
 
@@ -46,7 +51,7 @@ typedef struct plainroot_log_config_v1 {
   uint32_t flags;
 } plainroot_log_config_v1;
 
-/* Keys are limited to 128 characters and use ASCII letters, digits, `_`,
+/** Keys are limited to 128 characters and use ASCII letters, digits, `_`,
  * `-`, or `.`. At most 64 fields may be attached to one record. */
 typedef struct plainroot_log_field_v1 {
   uint32_t struct_size;
@@ -63,7 +68,7 @@ typedef struct plainroot_log_field_v1 {
 
 PLAINROOT_CORE_API uint32_t plainroot_core_abi_version(void);
 
-/* Configure from the application bootstrap before starting worker
+/** Configure from the application bootstrap before starting worker
  * threads or dependent libraries. Reconfiguration is supported; invalid
  * configuration leaves the previous backend active. The initial backend
  * writes synchronously to stderr. The application name uses the same
@@ -74,7 +79,7 @@ PLAINROOT_CORE_API plainroot_log_result_v1 plainroot_log_configure_v1(
 
 PLAINROOT_CORE_API int plainroot_log_should_write_v1(plainroot_log_level_v1 level);
 
-/* `component`, `message`, and field values are borrowed for this call only.
+/** `component`, `message`, and field values are borrowed for this call only.
  * Field keys should be stable identifiers (letters, digits, `_`, `-`, `.`).
  * Calls before configuration return NOT_CONFIGURED. */
 PLAINROOT_CORE_API plainroot_log_result_v1 plainroot_log_write_v1(

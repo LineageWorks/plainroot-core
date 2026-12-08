@@ -1,3 +1,12 @@
+/**
+ * @file
+ * @brief Source language detection, semantic highlighting ranges, and indentation queries.
+ *
+ * Language detection and indentation queries operate independently of UI
+ * widgets. Highlighting reports semantic token byte ranges through a caller
+ * callback.
+ */
+
 #ifndef PLAINROOT_SOURCE_SOURCE_H
 #define PLAINROOT_SOURCE_SOURCE_H
 
@@ -64,7 +73,7 @@ typedef struct plainroot_source_token_v1 {
   size_t length;
 } plainroot_source_token_v1;
 
-/* Runs synchronously on the caller's thread. Byte ranges are nonempty,
+/** Runs synchronously on the caller's thread. Byte ranges are nonempty,
  * nonoverlapping, and in source order. The token is borrowed until the
  * callback returns. Return zero from the sink to stop scanning. The sink
  * must not throw exceptions. */
@@ -76,12 +85,12 @@ PLAINROOT_SOURCE_API plainroot_source_language_v1 plainroot_source_language_from
 PLAINROOT_SOURCE_API plainroot_source_language_v1 plainroot_source_detect_language_v1(
     const char *path, size_t path_size, const char *source, size_t source_size);
 
-/* Returns a static ASCII language ID. Out-of-range values return "text". */
+/** Returns a static ASCII language ID. Out-of-range values return "text". */
 PLAINROOT_SOURCE_API const char *plainroot_source_language_id_v1(plainroot_source_language_v1 language);
 
 PLAINROOT_SOURCE_API int plainroot_source_supports_highlighting_v1(plainroot_source_language_v1 language);
 
-/* Input is UTF-8 and borrowed for the duration of the call. All functions
+/** Input is UTF-8 and borrowed for the duration of the call. All functions
  * are reentrant. Producers can call highlighting on a worker thread. */
 PLAINROOT_SOURCE_API plainroot_source_result_v1 plainroot_source_highlight_v1(
     plainroot_source_language_v1 language, const char *source, size_t size,
@@ -93,7 +102,7 @@ typedef struct plainroot_source_indent_v1 {
   size_t prefix_bytes;
 } plainroot_source_indent_v1;
 
-/* Recommend indentation for a newline after the supplied logical line prefix.
+/** Recommend indentation for a newline after the supplied logical line prefix.
  * The maximum input is 16 KiB. The result preserves leading spaces and tabs
  * and may request one extra level. Callers choose the width of that level.
  * Unsupported languages return a zero-width recommendation. */

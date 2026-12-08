@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief C++ wrappers for synchronous Core filesystem operations and their result values.
+ */
+
 #ifndef PLAINROOT_CORE_FILESYSTEM_HPP
 #define PLAINROOT_CORE_FILESYSTEM_HPP
 

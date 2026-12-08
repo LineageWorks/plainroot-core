@@ -1,3 +1,12 @@
+/**
+ * @file
+ * @brief Calendar values, clock and date conversion, and date/time formatting for C callers.
+ *
+ * Use POSIX instants for wall-clock timestamps and the monotonic clock for
+ * elapsed intervals. A time-zone handle identifies a local or named zone for
+ * conversion between instants and civil values.
+ */
+
 #ifndef PLAINROOT_CORE_DATETIME_H
 #define PLAINROOT_CORE_DATETIME_H
 
@@ -65,7 +74,7 @@ typedef struct plainroot_core_zoned_datetime_v1 {
 
 typedef struct plainroot_core_time_zone plainroot_core_time_zone;
 
-/* The instant uses POSIX time since 1970-01-01 UTC and does not represent
+/** The instant uses POSIX time since 1970-01-01 UTC and does not represent
  * leap seconds. The monotonic value has an unspecified epoch and is only
  * suitable for measuring intervals within the current process. */
 PLAINROOT_CORE_API plainroot_core_datetime_result_v1
@@ -73,7 +82,7 @@ plainroot_core_datetime_now_v1(plainroot_core_instant_v1 *output);
 PLAINROOT_CORE_API plainroot_core_datetime_result_v1
 plainroot_core_monotonic_now_v1(int64_t *monotonic_nanoseconds);
 
-/* `local` resolves the process's current local zone at call time. `open`
+/** `local` resolves the process's current local zone at call time. `open`
  * accepts an IANA time zone ID. A handle keeps that zone selection for its
  * lifetime; call `local` again after the system zone changes. */
 PLAINROOT_CORE_API plainroot_core_datetime_result_v1
@@ -88,7 +97,7 @@ plainroot_core_time_zone_get_id_v1(const plainroot_core_time_zone *time_zone,
 PLAINROOT_CORE_API void plainroot_core_time_zone_release_v1(
     plainroot_core_time_zone *time_zone);
 
-/* Initialize every input struct_size to sizeof(the struct). Initialize the
+/** Initialize every input struct_size to sizeof(the struct). Initialize the
  * output struct_size before calling. The local date range is years 1 through
  * 9999. */
 PLAINROOT_CORE_API plainroot_core_datetime_result_v1
@@ -97,7 +106,7 @@ plainroot_core_time_zone_to_local_v1(
     const plainroot_core_instant_v1 *instant,
     plainroot_core_zoned_datetime_v1 *output);
 
-/* A nonexistent local time (inside a forward clock jump) is always rejected.
+/** A nonexistent local time (inside a forward clock jump) is always rejected.
  * During a backward clock jump, REJECT reports AMBIGUOUS_LOCAL_TIME; EARLIER
  * and LATER select the first or second matching instant. Initialize the
  * struct_size fields on local, local.date, local.time, and output. */

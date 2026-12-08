@@ -1,3 +1,12 @@
+/**
+ * @file
+ * @brief C++ directory and file change watches and their event values.
+ *
+ * Poll the borrowed notification descriptor and dispatch on the creating
+ * thread. Event names are native path bytes borrowed only during the
+ * callback. Use change events as hints and refresh the affected data.
+ */
+
 #ifndef PLAINROOT_CORE_FILESYSTEM_WATCH_HPP
 #define PLAINROOT_CORE_FILESYSTEM_WATCH_HPP
 

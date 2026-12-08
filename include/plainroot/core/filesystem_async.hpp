@@ -1,3 +1,12 @@
+/**
+ * @file
+ * @brief C++ ownership wrappers for asynchronous filesystem executors and requests.
+ *
+ * Poll the executor's borrowed notification descriptor and dispatch on its
+ * creating thread. Retain a request before keeping a handle borrowed by a
+ * completion callback.
+ */
+
 #ifndef PLAINROOT_CORE_FILESYSTEM_ASYNC_HPP
 #define PLAINROOT_CORE_FILESYSTEM_ASYNC_HPP
 

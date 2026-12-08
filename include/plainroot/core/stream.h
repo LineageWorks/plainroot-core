@@ -1,3 +1,12 @@
+/**
+ * @file
+ * @brief Byte stream interfaces for reading, writing, seeking, and managing stream resources.
+ *
+ * A memory reader borrows its immutable byte span until reader release. Check
+ * capabilities before seeking or querying size. Readers can move between
+ * threads while idle and require serialization during use.
+ */
+
 #ifndef PLAINROOT_CORE_STREAM_H
 #define PLAINROOT_CORE_STREAM_H
 
@@ -33,11 +42,11 @@ enum {
 typedef struct plainroot_core_stream_info_v1 {
   uint32_t struct_size;
   uint32_t capabilities;
-  /* Meaningful only with SIZE_KNOWN. File size is queried at call time. */
+  /** Meaningful only with SIZE_KNOWN. File size is queried at call time. */
   uint64_t size_bytes;
 } plainroot_core_stream_info_v1;
 
-/* Best-effort version stamp for a regular file reader's opened object. Device
+/** Best-effort version stamp for a regular file reader's opened object. Device
  * and file_id identify the opened inode on POSIX filesystems; size and
  * nanosecond timestamps detect ordinary in-place edits. This is not a
  * cryptographic content digest or a filesystem transaction token. */
@@ -58,7 +67,7 @@ typedef enum plainroot_core_stream_seek_origin_v1 {
   PLAINROOT_CORE_STREAM_SEEK_END = 2,
 } plainroot_core_stream_seek_origin_v1;
 
-/* Open a regular file for sequential reading. The path uses the native path
+/** Open a regular file for sequential reading. The path uses the native path
  * contract from filesystem.h; final symlinks are followed, as with whole-file
  * reads. The output is set to NULL on failure. */
 PLAINROOT_CORE_API plainroot_core_stream_result_v1
@@ -66,14 +75,14 @@ plainroot_core_stream_reader_open_file_v1(
     const plainroot_core_fs_path_v1 *path,
     plainroot_core_stream_reader **output, int32_t *native_error);
 
-/* Create a reader that borrows immutable memory. The caller keeps the bytes
+/** Create a reader that borrows immutable memory. The caller keeps the bytes
  * alive and unchanged until the reader is released. data may be NULL only when
  * size is zero. */
 PLAINROOT_CORE_API plainroot_core_stream_result_v1
 plainroot_core_stream_reader_open_memory_v1(
     const void *data, size_t size, plainroot_core_stream_reader **output);
 
-/* A successful read transfers at least one byte. END_OF_STREAM and
+/** A successful read transfers at least one byte. END_OF_STREAM and
  * WOULD_BLOCK transfer no bytes. Capacity must be nonzero. The call does not
  * retain or modify the caller's destination buffer. Handles are not safe for
  * concurrent calls; callers must serialize reads, info, seek, and release. */
@@ -82,14 +91,14 @@ plainroot_core_stream_reader_read_v1(
     plainroot_core_stream_reader *reader, void *destination, size_t capacity,
     size_t *bytes_read, int32_t *native_error);
 
-/* File size is queried when this function is called. Memory source size is
+/** File size is queried when this function is called. Memory source size is
  * fixed. Capability bits must be checked before using size_bytes or seeking. */
 PLAINROOT_CORE_API plainroot_core_stream_result_v1
 plainroot_core_stream_reader_get_info_v1(
     const plainroot_core_stream_reader *reader,
     plainroot_core_stream_info_v1 *output, int32_t *native_error);
 
-/* Returns a best-effort stamp for the file object held by reader. Memory
+/** Returns a best-effort stamp for the file object held by reader. Memory
  * readers return NOT_SUPPORTED. The handle's operations remain serialized by
  * its owner. */
 PLAINROOT_CORE_API plainroot_core_stream_result_v1
@@ -102,7 +111,7 @@ plainroot_core_stream_reader_tell_v1(
     const plainroot_core_stream_reader *reader, uint64_t *position,
     int32_t *native_error);
 
-/* Seeking is supported only when the reader advertises SEEKABLE. Seeking past
+/** Seeking is supported only when the reader advertises SEEKABLE. Seeking past
  * the current end is allowed; subsequent reads report END_OF_STREAM until the
  * source provides more data or the reader is repositioned. */
 PLAINROOT_CORE_API plainroot_core_stream_result_v1

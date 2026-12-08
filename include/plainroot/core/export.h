@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Symbol visibility annotations for the Core shared library.
+ */
+
 #ifndef PLAINROOT_CORE_EXPORT_H
 #define PLAINROOT_CORE_EXPORT_H
 

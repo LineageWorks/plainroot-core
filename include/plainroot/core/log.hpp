@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief C++ helpers for structured Core log entries.
+ */
+
 #ifndef PLAINROOT_CORE_LOG_HPP
 #define PLAINROOT_CORE_LOG_HPP
 

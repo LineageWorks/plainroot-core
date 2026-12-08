@@ -1,3 +1,11 @@
+/**
+ * @file
+ * @brief A C++ lifetime wrapper for staging and committing atomic file writes.
+ *
+ * Open a destination, write to its staged file, and commit to replace the
+ * destination. Destruction removes an uncommitted temporary file.
+ */
+
 #ifndef PLAINROOT_CORE_FILESYSTEM_ATOMIC_WRITER_HPP
 #define PLAINROOT_CORE_FILESYSTEM_ATOMIC_WRITER_HPP
 

@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief C++ convenience functions for Core calendar and date/time operations.
+ */
+
 #ifndef PLAINROOT_CORE_DATETIME_HPP
 #define PLAINROOT_CORE_DATETIME_HPP
 

@@ -1,3 +1,11 @@
+/**
+ * @file
+ * @brief C++ ownership and I/O helpers for Core byte streams.
+ *
+ * The memory reader accepts borrowed bytes. Keep them alive for the lifetime
+ * of the Reader and avoid concurrent use of a borrowed C handle.
+ */
+
 #ifndef PLAINROOT_CORE_STREAM_HPP
 #define PLAINROOT_CORE_STREAM_HPP
 

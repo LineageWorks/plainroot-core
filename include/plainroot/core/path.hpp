@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief C++ wrappers for Core paths and their conversions.
+ */
+
 #ifndef PLAINROOT_CORE_PATH_HPP
 #define PLAINROOT_CORE_PATH_HPP
 
